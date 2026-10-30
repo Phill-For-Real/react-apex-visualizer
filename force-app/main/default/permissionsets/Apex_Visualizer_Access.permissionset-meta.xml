@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<PermissionSet xmlns="http://soap.sforce.com/2006/04/metadata">
+    <label>Apex Visualizer Access</label>
+    <description>Grants access to the Apex Visualizer app</description>
+    <hasActivationRequired>false</hasActivationRequired>
+
+    <applicationVisibilities>
+        <application>Apex_Visualizer</application>
+        <visible>true</visible>
+    </applicationVisibilities>
+
+    <userPermissions>
+        <enabled>true</enabled>
+        <name>ApiEnabled</name>
+    </userPermissions>
+
+</PermissionSet>

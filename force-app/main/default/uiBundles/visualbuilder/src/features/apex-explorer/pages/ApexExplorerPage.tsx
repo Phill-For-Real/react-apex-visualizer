@@ -1,0 +1,114 @@
+import { useRef, useState } from 'react';
+import { Button } from '@/components/ui/button';
+import { Alert, AlertTitle, AlertDescription } from '@/components/ui/alert';
+import { parseApexToGraph } from '../parsing/apexToGraph';
+import { useExplorerStore } from '../store/explorerStore';
+import { ApexFlowCanvas } from '../components/ApexFlowCanvas';
+
+const SAMPLE_SOURCE = `public class AccountProcessor {
+    public void processAccounts(List<Id> accountIds) {
+        for (Id accId : accountIds) {
+            Account acc = [SELECT Id, Name, AnnualRevenue FROM Account WHERE Id = :accId];
+            if (acc.AnnualRevenue > 1000000) {
+                acc.Rating = 'Hot';
+                update acc;
+            }
+        }
+    }
+}`;
+
+export default function ApexExplorerPage() {
+  const [source, setSource] = useState('');
+  const [fileName, setFileName] = useState('pasted.cls');
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const parseErrors = useExplorerStore((state) => state.parseErrors);
+  const setGraph = useExplorerStore((state) => state.setGraph);
+  const setParseErrors = useExplorerStore((state) => state.setParseErrors);
+
+  const handleParse = (text: string, name: string) => {
+    const { graph, errors } = parseApexToGraph(text, name);
+    setGraph(graph);
+    setParseErrors(errors);
+  };
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    handleParse(source, fileName);
+  };
+
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      const text = typeof reader.result === 'string' ? reader.result : '';
+      setSource(text);
+      setFileName(file.name);
+      handleParse(text, file.name);
+    };
+    reader.readAsText(file);
+  };
+
+  const loadSample = () => {
+    setSource(SAMPLE_SOURCE);
+    setFileName('AccountProcessor.cls');
+    handleParse(SAMPLE_SOURCE, 'AccountProcessor.cls');
+  };
+
+  return (
+    <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-6">
+      <div>
+        <h1 className="text-2xl font-bold">Apex Flow Explorer</h1>
+        <p className="text-gray-600 mt-2">
+          Paste or upload an Apex class or trigger to see its flowchart, with SOQL/DML-in-loop issues flagged directly
+          on the diagram.
+        </p>
+      </div>
+
+      <form onSubmit={handleSubmit} className="space-y-3">
+        <textarea
+          value={source}
+          onChange={(e) => setSource(e.target.value)}
+          placeholder="Paste Apex class or trigger source here..."
+          className="w-full h-48 rounded-md border border-gray-300 p-3 font-mono text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+        />
+        <div className="flex items-center gap-2">
+          <Button type="submit" disabled={source.trim().length === 0}>
+            Render diagram
+          </Button>
+          <Button type="button" variant="outline" onClick={() => fileInputRef.current?.click()}>
+            Upload .cls / .trigger
+          </Button>
+          <Button type="button" variant="ghost" onClick={loadSample}>
+            Load sample
+          </Button>
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept=".cls,.trigger"
+            className="hidden"
+            onChange={handleFileChange}
+          />
+        </div>
+      </form>
+
+      {parseErrors.length > 0 && (
+        <Alert variant="destructive">
+          <AlertTitle>{parseErrors.length} syntax issue(s) found</AlertTitle>
+          <AlertDescription>
+            <ul className="list-disc pl-4">
+              {parseErrors.map((err, i) => (
+                <li key={i}>
+                  Line {err.line}, column {err.column}: {err.message}
+                </li>
+              ))}
+            </ul>
+          </AlertDescription>
+        </Alert>
+      )}
+
+      <ApexFlowCanvas />
+    </div>
+  );
+}

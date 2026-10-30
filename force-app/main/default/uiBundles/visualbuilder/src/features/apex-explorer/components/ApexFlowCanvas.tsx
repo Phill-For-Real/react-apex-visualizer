@@ -1,0 +1,56 @@
+import { useMemo } from 'react';
+import { Background, Controls, MiniMap, ReactFlow, type NodeTypes } from '@xyflow/react';
+import '@xyflow/react/dist/style.css';
+import { useExplorerStore } from '../store/explorerStore';
+import { graphToFlow } from './graphToFlow';
+import { useElkLayout } from './useElkLayout';
+import { ProcessNode } from './ProcessNode';
+import { StepNode } from './StepNode';
+import { DecisionNode } from './DecisionNode';
+import { DataOperationNode } from './DataOperationNode';
+import { ExternalCallNode } from './ExternalCallNode';
+import { LoopGroupNode } from './LoopGroupNode';
+import { TryCatchGroupNode } from './TryCatchGroupNode';
+import { GenericGroupNode } from './GenericGroupNode';
+
+const nodeTypes: NodeTypes = {
+  processNode: ProcessNode,
+  stepNode: StepNode,
+  decisionNode: DecisionNode,
+  dataOperationNode: DataOperationNode,
+  externalCallNode: ExternalCallNode,
+  loopGroupNode: LoopGroupNode,
+  tryCatchGroupNode: TryCatchGroupNode,
+  groupNode: GenericGroupNode,
+};
+
+/**
+ * Apex-agnostic React Flow canvas: renders whatever Graph is in the model
+ * slice. Contains no Apex-specific logic - the adapter layer upstream is
+ * responsible for producing the generic schema this component consumes.
+ */
+export function ApexFlowCanvas() {
+  const graph = useExplorerStore((state) => state.graph);
+
+  const { nodes: flowNodes, edges: flowEdges } = useMemo(() => graphToFlow(graph), [graph]);
+  const { nodes: laidOutNodes, isLayouting } = useElkLayout(flowNodes, flowEdges);
+
+  if (graph.nodes.length === 0) {
+    return null;
+  }
+
+  return (
+    <div className="relative h-[70vh] w-full rounded-lg border border-gray-200">
+      {isLayouting && (
+        <div className="absolute top-2 left-2 z-10 rounded bg-white/90 px-2 py-1 text-xs text-gray-500 shadow">
+          Laying out…
+        </div>
+      )}
+      <ReactFlow nodes={laidOutNodes} edges={flowEdges} nodeTypes={nodeTypes} fitView>
+        <Background />
+        <Controls />
+        <MiniMap />
+      </ReactFlow>
+    </div>
+  );
+}
