@@ -112,3 +112,80 @@ Work through phases in order; each phase's closeout plans the next in detail.
 - **Phase 3** — Runtime overlay from `ApexLog`, including at least one stitched async-boundary sequence.
 - **Phase 4** — Dual-shell: this UI Bundle already covers "embedded in Salesforce"; re-evaluate whether a separate standalone deployment target is still needed once Phase 1–3 are live, since the UI Bundle model may make that distinction moot. Admin-authored view-state persistence; FLS-aware log redaction by default.
 - **Phase 5** — Stretch: non-Apex schema proof, Interactive Debugger heap-dump overlays.
+
+## 9. Phase 2 implementation notes
+
+Phase 2 adds a cross-component dependency graph: a new Apex REST proxy
+(`ApexDependencyController`) that queries `MetadataComponentDependency` via
+the Tooling API and returns a clean edge list, a client service
+(`apexDependencyService.ts`) that calls it through `sdk.fetch`, and a pure
+post-processing step (`mergeDependencyGraph.ts`, modeled on
+`flagGovernorLimitSmells.ts`) that attaches the resulting `externalCall`
+nodes and `invokes` edges onto a graph already produced by Phase 1's parser.
+Clicking a dependency-backed `externalCall` node (see `ExternalCallNode.tsx`)
+re-runs the same load-and-render pipeline used by the org browser
+(`useApexComponentLoader.ts`) against the target component, replacing the
+model slice's graph - this is the "jump into that class's own view"
+click-through behavior the acceptance criteria calls for.
+
+### Why this needs a real HTTP callout, unlike Phase 1's org browser
+
+`ApexSourceBrowserController` (Phase 1/org-browse) queries `ApexClass`/
+`ApexTrigger` directly via plain SOQL inside Apex - no callout, because
+`Body` is reachable from Apex's own database layer even though it's Tooling
+API-only from the *external* REST surface. `MetadataComponentDependency` is
+different: it has no plain-SOQL path from Apex at all. The only way to read
+it is the external Tooling API query endpoint
+(`/services/data/v{ver}/tooling/query`), so `ApexDependencyController`
+necessarily makes a same-org HTTP callout to reach it, authenticated with
+the running admin's own session (`UserInfo.getSessionId()`) - no new
+privilege or separate auth flow, just the logged-in admin's existing access
+reached over HTTP instead of SOQL.
+
+The same investigation applies to `ApexClass.SymbolTable`: it's a Tooling
+API-documented complex type with no plain-SOQL path either, so a future
+pass that wants finer-grained method/variable-level references would need
+this same callout pattern. The current `ApexDependencyController` doesn't
+query it yet - `MetadataComponentDependency` alone is sufficient to
+demonstrate the required trigger-to-class and class-to-class edges - but
+the callout helper is structured so a `SymbolTable` query can reuse it later.
+
+### Remote Site Setting decision: not needed, by design
+
+Normally, every Apex HTTP callout requires a Remote Site Setting (or Named
+Credential) authorizing the target domain, and Salesforce does **not**
+exempt same-org/self callouts from that rule as a general matter. A naive
+implementation of this feature would therefore need a `RemoteSiteSetting`
+metadata component - and since the org's exact My Domain URL isn't known
+until deploy time, that would normally mean either a wildcard pattern
+(Remote Site Settings don't support wildcard URLs) or a manual post-deploy
+step to fill in the real domain.
+
+`ApexDependencyController` avoids all of that by building its callout
+endpoint from `Url.getOrgDomainUrl()` rather than a hardcoded or
+configured URL. Salesforce's own Apex reference documentation for this
+method states explicitly:
+
+> "You don't need a RemoteSiteSetting for your org to interact with the
+> Salesforce APIs using domain URLs retrieved with this method."
+
+This is a documented, built-in exemption - not a workaround - and it's why
+no `RemoteSiteSetting` metadata component is deployed for this feature.
+There is consequently **no manual post-deploy step** required for this
+callout to work: the endpoint resolves to the deploying org's own domain
+automatically at runtime, for whichever org the UI Bundle is deployed into
+(including the future client-facing demo scenario from section 5).
+
+### Beta risk handling
+
+`MetadataComponentDependency` is officially Beta ("for evaluation purposes
+only, not for production use," per Salesforce's own docs - see section 4).
+`ApexDependencyController` treats every failure mode (callout error,
+non-200 Tooling API response, malformed/empty JSON) as a graceful empty
+result (`available: false`) rather than a thrown exception, so the proxy
+always returns HTTP 200. The client mirrors this: `apexDependencyService.ts`
+never throws for "no dependency data," and the UI
+(`ApexFlowCanvas.tsx`/`viewSlice.dependencyStatus`) shows a small
+non-blocking "no dependency data available" notice instead of an error
+state or a crash. The Phase 1 diagram for the viewed component always
+renders regardless of whether the dependency fetch succeeds.

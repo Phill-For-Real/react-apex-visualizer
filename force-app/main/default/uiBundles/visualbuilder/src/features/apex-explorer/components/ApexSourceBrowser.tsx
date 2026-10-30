@@ -12,13 +12,10 @@ import { AlertCircle, Loader2 } from 'lucide-react';
 import {
   listApexClasses,
   listApexTriggers,
-  getApexClass,
-  getApexTrigger,
   searchByName,
   type ApexSourceItem,
 } from '../api/apexSourceBrowserService';
-import { useExplorerStore } from '../store/explorerStore';
-import { parseApexToGraph } from '../parsing/apexToGraph';
+import { useApexComponentLoader } from '../hooks/useApexComponentLoader';
 
 export function ApexSourceBrowser() {
   const [classes, setClasses] = useState<ApexSourceItem[]>([]);
@@ -29,8 +26,7 @@ export function ApexSourceBrowser() {
   const [error, setError] = useState<string | null>(null);
   const [selectedTab, setSelectedTab] = useState('classes');
 
-  const setGraph = useExplorerStore((state) => state.setGraph);
-  const setParseErrors = useExplorerStore((state) => state.setParseErrors);
+  const { loadComponent, loading: componentLoading, error: componentError } = useApexComponentLoader();
 
   const loadOrgSourceList = async () => {
     setLoading(true);
@@ -56,40 +52,17 @@ export function ApexSourceBrowser() {
     loadOrgSourceList();
   }, []);
 
-  const handleSelectClass = async (classItem: ApexSourceItem) => {
-    try {
-      setLoading(true);
-      setError(null);
-      const record = await getApexClass(classItem.id);
-      const { graph, errors } = parseApexToGraph(record.body, record.name);
-      setGraph(graph);
-      setParseErrors(errors);
-    } catch (err) {
-      const message = err instanceof Error ? err.message : 'Unknown error';
-      setError(message);
-    } finally {
-      setLoading(false);
-    }
+  const handleSelectClass = (classItem: ApexSourceItem) => {
+    void loadComponent({ id: classItem.id, name: classItem.name, type: 'Class' });
   };
 
-  const handleSelectTrigger = async (triggerItem: ApexSourceItem) => {
-    try {
-      setLoading(true);
-      setError(null);
-      const record = await getApexTrigger(triggerItem.id);
-      const { graph, errors } = parseApexToGraph(record.body, record.name);
-      setGraph(graph);
-      setParseErrors(errors);
-    } catch (err) {
-      const message = err instanceof Error ? err.message : 'Unknown error';
-      setError(message);
-    } finally {
-      setLoading(false);
-    }
+  const handleSelectTrigger = (triggerItem: ApexSourceItem) => {
+    void loadComponent({ id: triggerItem.id, name: triggerItem.name, type: 'Trigger' });
   };
 
   const filteredClasses = searchByName(classes, classSearch);
   const filteredTriggers = searchByName(triggers, triggerSearch);
+  const isBusy = loading || componentLoading;
 
   return (
     <Card className="w-full">
@@ -100,11 +73,11 @@ export function ApexSourceBrowser() {
         </CardDescription>
       </CardHeader>
       <CardContent>
-        {error && (
+        {(error || componentError) && (
           <Alert variant="destructive" className="mb-4">
             <AlertCircle className="h-4 w-4" />
             <AlertTitle>Error</AlertTitle>
-            <AlertDescription>{error}</AlertDescription>
+            <AlertDescription>{error ?? componentError}</AlertDescription>
           </Alert>
         )}
 
@@ -143,7 +116,7 @@ export function ApexSourceBrowser() {
                         key={classItem.id}
                         onClick={() => handleSelectClass(classItem)}
                         className="w-full text-left px-3 py-2 hover:bg-blue-50 flex items-center justify-between"
-                        disabled={loading}
+                        disabled={isBusy}
                       >
                         <span className="font-mono text-sm">{classItem.name}</span>
                         <span className="text-xs text-gray-500 hidden sm:inline">
@@ -158,7 +131,7 @@ export function ApexSourceBrowser() {
                 variant="outline"
                 size="sm"
                 onClick={loadOrgSourceList}
-                disabled={loading}
+                disabled={isBusy}
               >
                 Refresh
               </Button>
@@ -183,7 +156,7 @@ export function ApexSourceBrowser() {
                         key={triggerItem.id}
                         onClick={() => handleSelectTrigger(triggerItem)}
                         className="w-full text-left px-3 py-2 hover:bg-blue-50 flex items-center justify-between"
-                        disabled={loading}
+                        disabled={isBusy}
                       >
                         <span className="font-mono text-sm">{triggerItem.name}</span>
                         <span className="text-xs text-gray-500 hidden sm:inline">
@@ -198,7 +171,7 @@ export function ApexSourceBrowser() {
                 variant="outline"
                 size="sm"
                 onClick={loadOrgSourceList}
-                disabled={loading}
+                disabled={isBusy}
               >
                 Refresh
               </Button>

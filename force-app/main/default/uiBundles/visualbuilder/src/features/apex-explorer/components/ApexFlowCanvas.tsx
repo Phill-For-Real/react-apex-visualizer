@@ -31,6 +31,8 @@ const nodeTypes: NodeTypes = {
  */
 export function ApexFlowCanvas() {
   const graph = useExplorerStore((state) => state.graph);
+  const dependencyStatus = useExplorerStore((state) => state.dependencyStatus);
+  const dependencyMessage = useExplorerStore((state) => state.dependencyMessage);
 
   const { nodes: flowNodes, edges: flowEdges } = useMemo(() => graphToFlow(graph), [graph]);
   const { nodes: laidOutNodes, isLayouting } = useElkLayout(flowNodes, flowEdges);
@@ -44,6 +46,19 @@ export function ApexFlowCanvas() {
       {isLayouting && (
         <div className="absolute top-2 left-2 z-10 rounded bg-white/90 px-2 py-1 text-xs text-gray-500 shadow">
           Laying out…
+        </div>
+      )}
+      {dependencyStatus === 'loading' && (
+        <div className="absolute top-2 right-2 z-10 rounded bg-white/90 px-2 py-1 text-xs text-gray-500 shadow">
+          Loading cross-component dependencies…
+        </div>
+      )}
+      {dependencyStatus === 'unavailable' && (
+        <div
+          className="absolute top-2 right-2 z-10 max-w-xs rounded bg-amber-50 px-2 py-1 text-xs text-amber-700 shadow"
+          title={dependencyMessage ?? undefined}
+        >
+          No dependency data available for this component.
         </div>
       )}
       <ReactFlow nodes={laidOutNodes} edges={flowEdges} nodeTypes={nodeTypes} fitView>
