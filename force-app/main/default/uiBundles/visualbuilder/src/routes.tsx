@@ -1,6 +1,5 @@
 import type { RouteObject } from 'react-router';
 import AppLayout from './appLayout';
-import Home from './pages/Home';
 import NotFound from './pages/NotFound';
 import AccountSearch from "./pages/AccountSearch";
 import AccountObjectDetail from "./pages/AccountObjectDetailPage";
@@ -13,7 +12,7 @@ export const routes: RouteObject[] = [
     children: [
       {
         index: true,
-        element: <Home />,
+        element: <ApexExplorerPage />,
         handle: { showInNavigation: true, label: "Home" }
       },
       {
@@ -27,11 +26,6 @@ export const routes: RouteObject[] = [
       {
         path: "accounts",
         element: <AccountSearch />
-      },
-      {
-        path: "apex-explorer",
-        element: <ApexExplorerPage />,
-        handle: { showInNavigation: true, label: "Apex Explorer" }
       }
     ]
   }
