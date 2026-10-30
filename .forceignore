@@ -1,0 +1,26 @@
+**/jsconfig.json
+**/.eslintrc.json
+
+# UI Bundle build tooling - never deployed, only the build output (dist/) is
+**/uiBundles/**/node_modules/**
+**/uiBundles/**/build/**
+**/uiBundles/**/.git/**
+**/uiBundles/**/e2e/**
+**/uiBundles/**/scripts/**
+**/uiBundles/**/src/**
+**/uiBundles/**/*.tsbuildinfo
+**/uiBundles/**/package-lock.json
+**/uiBundles/**/.graphqlrc.yml
+**/uiBundles/**/codegen.yml
+**/uiBundles/**/playwright.config.ts
+**/uiBundles/**/vite.config.ts
+**/uiBundles/**/vitest.config.ts
+**/uiBundles/**/vitest.setup.ts
+**/uiBundles/**/tsconfig*.json
+**/uiBundles/**/eslint.config.js
+**/uiBundles/**/components.json
+**/uiBundles/**/*.d.ts
+**/uiBundles/**/CHANGELOG.md
+**/uiBundles/**/README.md
+**/uiBundles/**/.prettierrc
+**/uiBundles/**/.prettierignore
