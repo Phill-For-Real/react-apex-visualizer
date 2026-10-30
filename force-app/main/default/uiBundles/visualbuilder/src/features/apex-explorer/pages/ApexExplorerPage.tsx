@@ -1,9 +1,11 @@
 import { useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Alert, AlertTitle, AlertDescription } from '@/components/ui/alert';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { parseApexToGraph } from '../parsing/apexToGraph';
 import { useExplorerStore } from '../store/explorerStore';
 import { ApexFlowCanvas } from '../components/ApexFlowCanvas';
+import { ApexSourceBrowser } from '../components/ApexSourceBrowser';
 
 const SAMPLE_SOURCE = `public class AccountProcessor {
     public void processAccounts(List<Id> accountIds) {
@@ -61,37 +63,50 @@ export default function ApexExplorerPage() {
       <div>
         <h1 className="text-2xl font-bold">Apex Flow Explorer</h1>
         <p className="text-gray-600 mt-2">
-          Paste or upload an Apex class or trigger to see its flowchart, with SOQL/DML-in-loop issues flagged directly
-          on the diagram.
+          Paste, upload, or browse Apex classes and triggers to see them as interactive flowcharts,
+          with SOQL/DML-in-loop issues flagged directly on the diagram.
         </p>
       </div>
 
-      <form onSubmit={handleSubmit} className="space-y-3">
-        <textarea
-          value={source}
-          onChange={(e) => setSource(e.target.value)}
-          placeholder="Paste Apex class or trigger source here..."
-          className="w-full h-48 rounded-md border border-gray-300 p-3 font-mono text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-        />
-        <div className="flex items-center gap-2">
-          <Button type="submit" disabled={source.trim().length === 0}>
-            Render diagram
-          </Button>
-          <Button type="button" variant="outline" onClick={() => fileInputRef.current?.click()}>
-            Upload .cls / .trigger
-          </Button>
-          <Button type="button" variant="ghost" onClick={loadSample}>
-            Load sample
-          </Button>
-          <input
-            ref={fileInputRef}
-            type="file"
-            accept=".cls,.trigger"
-            className="hidden"
-            onChange={handleFileChange}
-          />
-        </div>
-      </form>
+      <Tabs defaultValue="paste" className="w-full">
+        <TabsList className="grid w-full grid-cols-2">
+          <TabsTrigger value="paste">Paste / Upload</TabsTrigger>
+          <TabsTrigger value="browse">Browse Org</TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="paste" className="space-y-3">
+          <form onSubmit={handleSubmit} className="space-y-3">
+            <textarea
+              value={source}
+              onChange={(e) => setSource(e.target.value)}
+              placeholder="Paste Apex class or trigger source here..."
+              className="w-full h-48 rounded-md border border-gray-300 p-3 font-mono text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+            />
+            <div className="flex items-center gap-2">
+              <Button type="submit" disabled={source.trim().length === 0}>
+                Render diagram
+              </Button>
+              <Button type="button" variant="outline" onClick={() => fileInputRef.current?.click()}>
+                Upload .cls / .trigger
+              </Button>
+              <Button type="button" variant="ghost" onClick={loadSample}>
+                Load sample
+              </Button>
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept=".cls,.trigger"
+                className="hidden"
+                onChange={handleFileChange}
+              />
+            </div>
+          </form>
+        </TabsContent>
+
+        <TabsContent value="browse" className="mt-4">
+          <ApexSourceBrowser />
+        </TabsContent>
+      </Tabs>
 
       {parseErrors.length > 0 && (
         <Alert variant="destructive">
