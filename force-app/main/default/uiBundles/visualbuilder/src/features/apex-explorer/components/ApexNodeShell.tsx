@@ -24,6 +24,43 @@ interface ApexNodeShellProps {
 }
 
 /**
+ * Renders a Phase 3 `runtimeStat` annotation's badge text. The same
+ * annotation type carries different data depending on which kind of node
+ * it's attached to (see applyRuntimeOverlay.ts):
+ * - a `loop` node gets `{ iterations }` -> "ran Nx"
+ * - a `dataOperation` node gets `{ rows, elapsedMs }` -> "N rows · Mms"
+ * Falls back to the generic "runtime" label if neither shape matches,
+ * rather than rendering nothing.
+ */
+function formatRuntimeStatLabel(annotation: Annotation): string {
+  const { data } = annotation;
+  if (typeof data.iterations === 'number') {
+    return `ran ${data.iterations}x`;
+  }
+  if (typeof data.rows === 'number' || typeof data.elapsedMs === 'number') {
+    const parts: string[] = [];
+    if (typeof data.rows === 'number') {
+      parts.push(`${data.rows} row${data.rows === 1 ? '' : 's'}`);
+    }
+    if (typeof data.elapsedMs === 'number') {
+      parts.push(`${data.elapsedMs}ms`);
+    }
+    return parts.join(' · ');
+  }
+  return ANNOTATION_LABEL.runtimeStat;
+}
+
+function annotationLabel(annotation: Annotation): string {
+  if (annotation.type === 'runtimeStat') {
+    return formatRuntimeStatLabel(annotation);
+  }
+  if (annotation.type === 'exception' && typeof annotation.data.exceptionType === 'string') {
+    return annotation.data.exceptionType;
+  }
+  return ANNOTATION_LABEL[annotation.type];
+}
+
+/**
  * Shared chrome for leaf node types: label, source line, and annotation
  * badges rendered directly on the node - this in-diagram visibility is the
  * build spec's explicit differentiator versus a side-panel lint report.
@@ -40,10 +77,14 @@ export function ApexNodeShell({ graphNode, accentClassName, children }: ApexNode
       )}
       {children}
       {graphNode.annotations && graphNode.annotations.length > 0 && (
-        <div className="absolute -top-2 -right-2 flex gap-1">
+        <div className="absolute -top-2 -right-2 flex flex-wrap justify-end gap-1 max-w-[220px]">
           {graphNode.annotations.map((annotation, index) => (
-            <Badge key={index} variant={SEVERITY_TO_BADGE_VARIANT[annotation.severity]}>
-              {ANNOTATION_LABEL[annotation.type]}
+            <Badge
+              key={index}
+              variant={SEVERITY_TO_BADGE_VARIANT[annotation.severity]}
+              title={annotation.type === 'exception' ? String(annotation.data.message ?? '') : undefined}
+            >
+              {annotationLabel(annotation)}
             </Badge>
           ))}
         </div>

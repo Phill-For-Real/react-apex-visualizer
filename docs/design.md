@@ -189,3 +189,121 @@ never throws for "no dependency data," and the UI
 non-blocking "no dependency data available" notice instead of an error
 state or a crash. The Phase 1 diagram for the viewed component always
 renders regardless of whether the dependency fetch succeeds.
+
+## 10. Phase 3 implementation notes
+
+Phase 3 adds the runtime overlay: a new Apex REST proxy
+(`ApexLogController`) that reaches `ApexLog` via the Tooling API, a log
+line parser (`parseApexLog.ts`) that turns raw debug-log text into
+structured events, and a pure post-processing step (`applyRuntimeOverlay.ts`,
+modeled on `flagGovernorLimitSmells.ts`/`mergeDependencyGraph.ts`) that
+attaches `runtimeStat`/`exception` annotations onto a graph already
+produced by Phase 1's parser (and, if present, Phase 2's dependency merge).
+A new `ApexLogPicker` component lets the user pick a recent log and
+overlay it onto whatever diagram is currently rendered; selection is
+tracked in `viewSlice.activeTraceId` and a new `runtimeOverlayStatus`
+field, following the same model/view split and status-flag pattern Phase 2
+established for `dependencyStatus`.
+
+### API facts relied on
+
+- **`ApexLog` is Tooling API-only**, exactly like `MetadataComponentDependency`
+  in Phase 2 - there is no plain-SOQL path for it from Apex's own database
+  layer (unlike `ApexClass.Body`/`ApexTrigger.Body` in Phase 1). Listing logs
+  requires a Tooling API query (`/services/data/v{ver}/tooling/query`)
+  against `ApexLog` (`Id`, `Operation`, `Status`, `LogUserId`, `LogLength`,
+  `StartTime`, `DurationMilliseconds`); fetching one log's actual content
+  requires a second, separate call to the REST sub-resource
+  `/services/data/v{ver}/tooling/sobjects/ApexLog/{id}/Body`, which returns
+  the raw log text directly (not JSON). `ApexLogController` exposes both as
+  two routes under one Apex REST proxy (`/apex-log-reader/logs` and
+  `/apex-log-reader/logs/{id}/body`), following `ApexSourceBrowserController`'s
+  precedent of one controller with several `resourcePath`-branched routes
+  rather than one class per route.
+- **Same Remote Site Setting exemption as Phase 2**: both of
+  `ApexLogController`'s callouts build their endpoint from
+  `Url.getOrgDomainUrl()`, so no `RemoteSiteSetting` metadata component is
+  needed here either - see section 9's writeup of this decision, which
+  applies unchanged.
+- **Debug log line format**: each line is
+  `TIMESTAMP (NANOSECONDS)|EVENT_TYPE|...pipe-delimited fields...`, per
+  Salesforce's own Apex Debugging documentation. `parseApexLog.ts` models
+  the subset of event types this overlay needs - `SOQL_EXECUTE_BEGIN`/`_END`,
+  `DML_BEGIN`/`_END`, `EXCEPTION_THROWN`, `CODE_UNIT_STARTED`/`_FINISHED`,
+  `METHOD_ENTRY`/`_EXIT` - and silently skips everything else
+  (`USER_DEBUG`, `STATEMENT_EXECUTE`, `LIMIT_USAGE_FOR_NS`,
+  `HEAP_ALLOCATE`, etc.) rather than treating an unrecognized line as a
+  parse error; a log is never "invalid," it just may not carry the events
+  this layer cares about. `SOQL_EXECUTE_END`/`DML_END` carry no duration
+  field of their own, so elapsed time comes from the nanosecond timestamp
+  delta between each statement's `_BEGIN` and `_END` line, paired up
+  FIFO-by-line-number (Apex executes statements sequentially within one
+  thread, so this pairing is reliable).
+
+### Scope decision: reading existing logs only, no trace-flag provisioning
+
+`ApexLogController` only **reads** `ApexLog` records that already exist in
+the org (via `LogUserId = UserInfo.getUserId()`, or `?scope=all` for every
+user's logs) - it does not create or manage `TraceFlag`/`DebugLevel`
+records to provision a *new* capture. Provisioning would mean: finding or
+creating a `DebugLevel`, creating a `TraceFlag` row referencing it with a
+`TracedEntityId`, `StartDate`, and an `ExpirationDate` that **must** be
+less than 24 hours after `StartDate` (a hard platform constraint), then
+polling for the resulting `ApexLog` to actually appear after the traced
+transaction runs - meaningfully more surface area (more Tooling-API writes,
+more failure modes, a time-bounded capture window to manage) for a feature
+whose acceptance bar is demonstrating the overlay concept, not building a
+trace-capture console. Reading logs an admin already has (from Apex Replay
+Debugger usage, an existing personal trace flag, or any other normal
+debugging activity) is sufficient to exercise every acceptance criterion:
+loop iteration counts, SOQL/DML row counts and elapsed time, and one
+stitched async boundary. If a future phase needs guaranteed on-demand
+capture (e.g. "trace this exact click, right now"), provisioning is the
+natural next step and `ApexLogController`'s callout helper
+(`toolingQuery`/`fetchLogBody`) is structured so it can be reused for the
+`TraceFlag`/`DebugLevel` writes a provisioning flow would need.
+
+### How async-boundary stitching works
+
+The design doc (section 4) calls stitching correlated transactions across
+async boundaries "the highest-value feature in this layer" - a real gap in
+Salesforce's native log tooling, which shows a trigger's transaction and a
+Queueable's subsequent transaction as two separate, disconnected logs even
+when one directly caused the other.
+
+`applyRuntimeOverlay.ts`'s `applyAsyncStitching` step finds this boundary
+by comparing the graph's root `process` node's name against every
+`CODE_UNIT_STARTED` event's `typeRef` field in the parsed log (normalized
+via `simpleNameFromTypeRef`, which strips the `__sfdc_trigger/` prefix,
+namespace/outer-class qualification, and inner-class `$` suffix down to a
+bare simple name). The **first** `CODE_UNIT_STARTED` whose normalized name
+differs from the root component's name is treated as the async
+continuation - deliberately a single-hop heuristic, not an exhaustive
+multi-hop async-chain resolver, matching the acceptance bar of "at least
+one stitched async sequence," not full coverage of arbitrarily deep async
+chains.
+
+Once found, the continuation is wired into the graph in two steps:
+
+1. **Reuse before synthesis.** If Phase 2's `mergeDependencyGraph` already
+   added an `externalCall` node for that component (because
+   `MetadataComponentDependency` reported a static dependency edge to it),
+   the overlay connects to that *same* node rather than creating a
+   duplicate - the diagram ends up with one node that is both "statically
+   depended on" and "actually ran, per this log," rather than two
+   look-alike boxes. Only if no such node exists does the overlay
+   synthesize a new `externalCall` node (id `runtime-continuation-{name}`).
+2. **Connect it.** An `invokes` edge is added from the async-dispatch call
+   site already in the graph (an `externalCall`/async-marker node whose
+   label matches `enqueueJob(...)`, `@future`, `publish(...)`, or
+   `implements Queueable/Batchable/Schedulable` - all produced by Phase 1's
+   `ApexGraphVisitor`) to the continuation node, labeled "continues (from
+   log)". If no such dispatch node exists in the graph, the edge falls
+   back to originating from the root `process` node, so the continuation
+   is never left floating with no inbound edge.
+
+The continuation node also gets a `note` annotation
+(`{ asyncContinuation: true, codeUnit: <name> }`) so the UI can
+distinguish "the log actually continued here" from a purely static
+dependency guess, though the current UI doesn't yet render that
+distinction visually - a natural follow-up for a future pass.

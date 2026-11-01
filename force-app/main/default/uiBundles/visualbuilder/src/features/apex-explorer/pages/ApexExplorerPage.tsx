@@ -6,6 +6,7 @@ import { parseApexToGraph } from '../parsing/apexToGraph';
 import { useExplorerStore } from '../store/explorerStore';
 import { ApexFlowCanvas } from '../components/ApexFlowCanvas';
 import { ApexSourceBrowser } from '../components/ApexSourceBrowser';
+import { ApexLogPicker } from '../components/ApexLogPicker';
 
 const SAMPLE_SOURCE = `public class AccountProcessor {
     public void processAccounts(List<Id> accountIds) {
@@ -27,6 +28,7 @@ export default function ApexExplorerPage() {
   const parseErrors = useExplorerStore((state) => state.parseErrors);
   const setGraph = useExplorerStore((state) => state.setGraph);
   const setParseErrors = useExplorerStore((state) => state.setParseErrors);
+  const hasGraph = useExplorerStore((state) => state.graph.nodes.length > 0);
 
   const handleParse = (text: string, name: string) => {
     const { graph, errors } = parseApexToGraph(text, name);
@@ -124,6 +126,17 @@ export default function ApexExplorerPage() {
       )}
 
       <ApexFlowCanvas />
+
+      {hasGraph && (
+        <div>
+          <h2 className="text-lg font-semibold">Runtime overlay</h2>
+          <p className="text-gray-600 mt-1 mb-3 text-sm">
+            Overlay a captured debug log onto the diagram above to see actual loop iteration counts,
+            SOQL/DML row counts and elapsed time, and at least one stitched async hand-off.
+          </p>
+          <ApexLogPicker />
+        </div>
+      )}
     </div>
   );
 }
