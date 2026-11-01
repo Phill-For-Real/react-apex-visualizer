@@ -12,6 +12,14 @@ export interface NodePosition {
  */
 export type DependencyFetchStatus = 'idle' | 'loading' | 'loaded' | 'unavailable';
 
+/**
+ * Status of the Phase 3 runtime-overlay (ApexLog) fetch + apply for the
+ * currently-selected trace (`activeTraceId`). Transient UI state about an
+ * in-flight/completed operation, not data derived from code or logs - it
+ * belongs in the view slice, same reasoning as dependencyStatus above.
+ */
+export type RuntimeOverlayStatus = 'idle' | 'loading' | 'loaded' | 'unavailable';
+
 export interface ViewSlice {
   positions: Record<string, NodePosition>;
   collapsedGroups: string[];
@@ -20,9 +28,13 @@ export interface ViewSlice {
   notes: Record<string, string>;
   dependencyStatus: DependencyFetchStatus;
   dependencyMessage: string | null;
+  runtimeOverlayStatus: RuntimeOverlayStatus;
+  runtimeOverlayMessage: string | null;
   setPosition: (nodeId: string, position: NodePosition) => void;
   toggleGroupCollapsed: (groupId: string) => void;
   setDependencyStatus: (status: DependencyFetchStatus, message?: string | null) => void;
+  setActiveTraceId: (traceId: string | null) => void;
+  setRuntimeOverlayStatus: (status: RuntimeOverlayStatus, message?: string | null) => void;
 }
 
 export const createViewSlice = (
@@ -35,6 +47,8 @@ export const createViewSlice = (
   notes: {},
   dependencyStatus: 'idle',
   dependencyMessage: null,
+  runtimeOverlayStatus: 'idle',
+  runtimeOverlayMessage: null,
   setPosition: (nodeId, position) =>
     set((state) => ({ positions: { ...state.positions, [nodeId]: position } })),
   toggleGroupCollapsed: (groupId) =>
@@ -45,4 +59,7 @@ export const createViewSlice = (
     })),
   setDependencyStatus: (dependencyStatus, dependencyMessage = null) =>
     set(() => ({ dependencyStatus, dependencyMessage })),
+  setActiveTraceId: (activeTraceId) => set(() => ({ activeTraceId })),
+  setRuntimeOverlayStatus: (runtimeOverlayStatus, runtimeOverlayMessage = null) =>
+    set(() => ({ runtimeOverlayStatus, runtimeOverlayMessage })),
 });
