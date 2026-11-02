@@ -1,11 +1,11 @@
 @IsTest
-public class ApexLogController_Test {
+public class ApexLogControllerTest {
 
     /**
      * Minimal mock for the Tooling API query callout used by listLogs().
      * Each test configures the status code / body it wants back so we can
      * exercise both the happy path and the graceful-degradation path
-     * without a live org - same pattern as ApexDependencyController_Test.
+     * without a live org - same pattern as ApexDependencyControllerTest.
      */
     private class ToolingQueryMock implements HttpCalloutMock {
         private final Integer statusCode;

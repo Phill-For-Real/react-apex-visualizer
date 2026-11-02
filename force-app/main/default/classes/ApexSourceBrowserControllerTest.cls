@@ -1,5 +1,5 @@
 @IsTest
-public class ApexSourceBrowserController_Test {
+public class ApexSourceBrowserControllerTest {
 
     @IsTest
     static void testListClassesStructure() {

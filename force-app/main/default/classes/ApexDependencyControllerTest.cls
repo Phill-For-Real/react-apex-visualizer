@@ -1,5 +1,5 @@
 @IsTest
-public class ApexDependencyController_Test {
+public class ApexDependencyControllerTest {
 
     /**
      * Minimal mock for the Tooling API query callout. Each test configures
