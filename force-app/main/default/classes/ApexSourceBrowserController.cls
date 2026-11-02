@@ -63,7 +63,15 @@ global class ApexSourceBrowserController {
             getTrigger(triggerId, res);
         } else {
             res.statusCode = 404;
-            res.responseBody = Blob.valueOf(JSON.serialize(new Map<String, String>{ 'error' => 'Not found' }));
+            res.responseBody = Blob.valueOf(
+                JSON.serialize(
+                    new Map<String, String>{
+                        'error' => 'Not found',
+                        'resourcePath' => resourcePath,
+                        'requestUri' => req.requestUri
+                    }
+                )
+            );
         }
     }
 
