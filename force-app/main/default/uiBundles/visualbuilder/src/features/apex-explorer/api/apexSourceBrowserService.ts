@@ -32,8 +32,16 @@ export async function listApexClasses(): Promise<ApexSourceItem[]> {
     }
 
     const text = await response.text();
-    const items = JSON.parse(text) as ApexSourceItem[];
-    return items;
+
+    if (!response.ok) {
+      throw new Error(`Apex REST endpoint returned HTTP ${response.status}: ${text.slice(0, 200)}`);
+    }
+
+    const parsed: unknown = JSON.parse(text);
+    if (!Array.isArray(parsed)) {
+      throw new Error(`Expected an array of classes, got: ${text.slice(0, 200)}`);
+    }
+    return parsed as ApexSourceItem[];
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     throw new Error(`Failed to list Apex classes: ${message}`);
@@ -56,8 +64,16 @@ export async function listApexTriggers(): Promise<ApexSourceItem[]> {
     }
 
     const text = await response.text();
-    const items = JSON.parse(text) as ApexSourceItem[];
-    return items;
+
+    if (!response.ok) {
+      throw new Error(`Apex REST endpoint returned HTTP ${response.status}: ${text.slice(0, 200)}`);
+    }
+
+    const parsed: unknown = JSON.parse(text);
+    if (!Array.isArray(parsed)) {
+      throw new Error(`Expected an array of triggers, got: ${text.slice(0, 200)}`);
+    }
+    return parsed as ApexSourceItem[];
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     throw new Error(`Failed to list Apex triggers: ${message}`);
@@ -79,8 +95,12 @@ export async function getApexClass(classId: string): Promise<ApexSourceRecord> {
     }
 
     const text = await response.text();
-    const record = JSON.parse(text) as ApexSourceRecord;
-    return record;
+
+    if (!response.ok) {
+      throw new Error(`Apex REST endpoint returned HTTP ${response.status}: ${text.slice(0, 200)}`);
+    }
+
+    return JSON.parse(text) as ApexSourceRecord;
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     throw new Error(`Failed to fetch Apex class: ${message}`);
@@ -102,8 +122,12 @@ export async function getApexTrigger(triggerId: string): Promise<ApexSourceRecor
     }
 
     const text = await response.text();
-    const record = JSON.parse(text) as ApexSourceRecord;
-    return record;
+
+    if (!response.ok) {
+      throw new Error(`Apex REST endpoint returned HTTP ${response.status}: ${text.slice(0, 200)}`);
+    }
+
+    return JSON.parse(text) as ApexSourceRecord;
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     throw new Error(`Failed to fetch Apex trigger: ${message}`);
