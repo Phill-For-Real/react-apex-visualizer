@@ -1,15 +1,34 @@
-# React Internal App
+# Apex Visualizer
 
-An internal React starter template for the Salesforce platform. Includes an Agentforce conversation client and global search; intended for internal (non-Experience Cloud) deployment. Built with React, Vite, TypeScript, and Tailwind/shadcn.
+A Salesforce admin tool that turns Apex classes and triggers into interactive flowcharts — built for admins and architects who can read automation logic but don't write code fluently, not just developers.
 
-## What's included
+Paste, upload, or browse any Apex class or trigger already deployed in your org and see it rendered as a diagram: branches, loops, SOQL/DML operations, and async dispatch (`@future`, Queueable, Batchable, Schedulable, Platform Events) all shown as distinct node types. Governor-limit smells — a SOQL or DML statement sitting inside a loop — are flagged with a visible badge directly on the diagram, not buried in a separate lint report.
 
-This project ships the UI Bundle only. No additional Salesforce metadata (objects, classes, etc.) is included — bring your own data model.
+Beyond a single class, the explorer can follow cross-component dependencies (which classes/triggers call or are called by the one you're viewing) and overlay real execution data from a captured debug log — actual loop iteration counts, actual SOQL/DML row counts and elapsed time, and exceptions — on top of the static diagram, including stitching an async handoff (e.g. a trigger enqueueing a Queueable) into one connected view.
+
+It runs as a **Salesforce UI Bundle**: a native React single-page app deployed as a `CustomApplication`, authenticated with the viewing admin's own session — no Connected App, no OAuth flow, no separate login screen. Click into it from the App Launcher like any other app.
+
+## How it works
+
+Three decoupled layers:
+
+1. **Parsing** — Apex source is parsed client-side (via [`@apexdevtools/apex-parser`](https://github.com/apex-dev-tools/apex-parser), no server round-trip) into a generic graph of nodes (process, step, decision, loop, try/catch, data operation, external call) and edges.
+2. **Runtime overlay** — a captured `ApexLog` is parsed and merged onto that same graph, attaching actual row counts, elapsed time, and iteration counts as annotations.
+3. **Visualization** — a [React Flow](https://reactflow.dev/) canvas with [elkjs](https://github.com/kieler/elkjs) automatic layered layout renders the graph; this layer only ever consumes the generic node/edge schema, with no Apex-specific logic of its own.
+
+Reaching Tooling API-only data (cross-component dependencies, debug logs) from a client-side UI Bundle means routing those calls through small Apex REST proxy classes (see `force-app/main/default/classes/`) that make a same-org HTTP callout authenticated with the viewing admin's own session — no Remote Site Setting needed, since the callout endpoint is built from `Url.getOrgDomainUrl()`.
+
+See [docs/design.md](docs/design.md) for the full architecture writeup, including why each data source needed its own access pattern.
+
+## Project layout
 
 ```
 force-app/main/default/
-└── uibundles/
-    └── visualbuider/       # React UI Bundle (source, config, tests)
+├── applications/            # Apex_Visualizer CustomApplication
+├── classes/                 # Apex REST proxies for Tooling API-only data
+├── permissionsets/          # Apex_Visualizer_Access — grants access to the app and its Apex classes
+└── uiBundles/
+    └── visualbuilder/       # React UI Bundle (source, config, tests)
 ```
 
 ## Getting started
@@ -21,49 +40,29 @@ npm install
 npm run sf-project-setup
 ```
 
-This installs the UI Bundle dependencies, builds the app, and opens the dev server at http://localhost:5173. For manual build and test instructions, see the [UI Bundle README](force-app/main/default/uiBundles/visualbuider/README.md).
-
-## Add features
-
-Use the features CLI to install additional UI features into the UI Bundle.
-
-List all available features:
-
-```bash
-npx @salesforce/ui-bundle-features-experimental list
-```
-
-Get details about a specific feature (description, dependencies, files, and integration examples):
-
-```bash
-npx @salesforce/ui-bundle-features-experimental describe <feature-name>
-```
-
-Install a feature:
-
-```bash
-npx @salesforce/ui-bundle-features-experimental install <feature-name> --ui-bundle-dir visualbuider
-```
-
-After installation, the CLI will list any `__example__` files that need manual integration. Read each example file to see the integration pattern, apply it to the target file, then delete the example file.
+This installs the UI Bundle dependencies, builds the app, and opens the dev server at http://localhost:5173. For manual build and test instructions, see the [UI Bundle README](force-app/main/default/uiBundles/visualbuilder/README.md).
 
 ## Deploy
 
-### Deploy everything (UI Bundle)
+### Deploy everything
 
 ```bash
-cd force-app/main/default/uiBundles/visualbuider && npm install && npm run build && cd -
+cd force-app/main/default/uiBundles/visualbuilder && npm install && npm run build && cd -
 sf project deploy start --source-dir force-app --target-org <alias>
 ```
 
 ### Deploy the UI Bundle only
 
 ```bash
-cd force-app/main/default/uiBundles/visualbuider && npm install && npm run build && cd -
+cd force-app/main/default/uiBundles/visualbuilder && npm install && npm run build && cd -
 sf project deploy start --source-dir force-app/main/default/uiBundles --target-org <alias>
 ```
 
-Replace `<alias>` with your target org alias.
+Replace `<alias>` with your target org alias. After deploying, assign the `Apex_Visualizer_Access` permission set to any user who should see the app:
+
+```bash
+sf org assign permset --name Apex_Visualizer_Access --target-org <alias>
+```
 
 ## Setup scripts
 
@@ -71,7 +70,7 @@ Two npm scripts at the project root streamline getting started and deployment.
 
 **`npm run sf-project-setup`** — installs the UI Bundle dependencies, builds the app, and starts the dev server (see [Getting started](#getting-started)).
 
-**`npm run setup`** — runs the full deployment setup in one command: org login (if needed), UI Bundle build, deploy the UI Bundle, fetch GraphQL schema, run codegen, and optionally start the dev server:
+**`npm run setup`** — runs the full deployment setup in one command: org login (if needed), UI Bundle build, deploy, fetch GraphQL schema, run codegen, and optionally start the dev server:
 
 ```bash
 npm run setup -- --target-org <alias>
@@ -86,7 +85,7 @@ npm run setup -- --target-org <alias> --yes
 Common options:
 
 | Option                    | Description                                    |
-| ------------------------- | ---------------------------------------------- |
+| ------------------------- | ----------------------------------------------- |
 | `--skip-login`            | Skip browser login (org already authenticated) |
 | `--skip-deploy`           | Do not deploy metadata                         |
 | `--skip-graphql`          | Skip GraphQL schema fetch and codegen          |
@@ -97,12 +96,13 @@ Common options:
 
 For all options: `npm run setup -- --help`.
 
-## Configure Your Salesforce DX Project
+## Configure your Salesforce DX project
 
 The `sfdx-project.json` file contains useful configuration information for your project. See [Salesforce DX Project Configuration](https://developer.salesforce.com/docs/atlas.en-us.sfdx_dev.meta/sfdx_dev/sfdx_dev_ws_config.htm) in the _Salesforce DX Developer Guide_ for details about this file.
 
-## Read All About It
+## Read all about it
 
+- [docs/design.md](docs/design.md) — architecture and design decisions for this project
 - [Salesforce Extensions Documentation](https://developer.salesforce.com/tools/vscode/)
 - [Salesforce CLI Setup Guide](https://developer.salesforce.com/docs/atlas.en-us.sfdx_setup.meta/sfdx_setup/sfdx_setup_intro.htm)
 - [Salesforce DX Developer Guide](https://developer.salesforce.com/docs/atlas.en-us.sfdx_dev.meta/sfdx_dev/sfdx_dev_intro.htm)

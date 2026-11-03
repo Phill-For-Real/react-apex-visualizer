@@ -1,6 +1,6 @@
-# React Internal App
+# Apex Visualizer (UI Bundle)
 
-An internal React template for the Salesforce platform. Includes an Agentforce conversation client and global search; intended for internal (non-Experience Cloud) deployment. Built with React, Vite, TypeScript, and Tailwind/shadcn.
+The React single-page app that renders Apex classes and triggers as interactive flowcharts. Built with React, Vite, TypeScript, React Flow, and Tailwind/shadcn.
 
 For project-level details (metadata, deploy), see the [project README](../../../../../../README.md).
 

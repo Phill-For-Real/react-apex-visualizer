@@ -70,11 +70,15 @@ export default function ApexExplorerPage() {
         </p>
       </div>
 
-      <Tabs defaultValue="paste" className="w-full">
+      <Tabs defaultValue="browse" className="w-full">
         <TabsList className="grid w-full grid-cols-2">
-          <TabsTrigger value="paste">Paste / Upload</TabsTrigger>
           <TabsTrigger value="browse">Browse Org</TabsTrigger>
+          <TabsTrigger value="paste">Paste / Upload</TabsTrigger>
         </TabsList>
+
+        <TabsContent value="browse" className="mt-4">
+          <ApexSourceBrowser />
+        </TabsContent>
 
         <TabsContent value="paste" className="space-y-3">
           <form onSubmit={handleSubmit} className="space-y-3">
@@ -103,10 +107,6 @@ export default function ApexExplorerPage() {
               />
             </div>
           </form>
-        </TabsContent>
-
-        <TabsContent value="browse" className="mt-4">
-          <ApexSourceBrowser />
         </TabsContent>
       </Tabs>
 
