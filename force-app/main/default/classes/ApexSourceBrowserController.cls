@@ -98,7 +98,12 @@ global class ApexSourceBrowserController {
     private static void listClasses(RestResponse res) {
         try {
             List<SourceListItem> items = new List<SourceListItem>();
-            for (ApexClass cls : [SELECT Id, Name FROM ApexClass ORDER BY Name]) {
+            // Namespaced classes belong to an installed package (managed or
+            // unmanaged) and Salesforce always returns "(hidden)" for their
+            // Body regardless of who's asking - there is never anything
+            // parseable to show, so exclude them from the browse list
+            // entirely rather than let the user click into a dead end.
+            for (ApexClass cls : [SELECT Id, Name FROM ApexClass WHERE NamespacePrefix = null ORDER BY Name]) {
                 items.add(new SourceListItem(cls.Id, cls.Name, 'Class'));
             }
             writeJson(res, 200, items);
@@ -124,7 +129,9 @@ global class ApexSourceBrowserController {
     private static void listTriggers(RestResponse res) {
         try {
             List<SourceListItem> items = new List<SourceListItem>();
-            for (ApexTrigger trg : [SELECT Id, Name FROM ApexTrigger ORDER BY Name]) {
+            // Same reasoning as listClasses(): namespaced triggers belong to
+            // an installed package and their Body is never visible either.
+            for (ApexTrigger trg : [SELECT Id, Name FROM ApexTrigger WHERE NamespacePrefix = null ORDER BY Name]) {
                 items.add(new SourceListItem(trg.Id, trg.Name, 'Trigger'));
             }
             writeJson(res, 200, items);
