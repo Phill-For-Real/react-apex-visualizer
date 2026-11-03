@@ -1,6 +1,7 @@
 import { ApexErrorListener, ApexParserFactory } from '@apexdevtools/apex-parser';
 import { ApexGraphVisitor } from './ApexGraphVisitor';
 import { flagGovernorLimitSmells } from './flagGovernorLimitSmells';
+import { trackVariableUsages } from './trackVariableUsages';
 import type { ParseError, ParseResult } from './types';
 
 class CollectingErrorListener extends ApexErrorListener {
@@ -36,7 +37,8 @@ export function parseApexToGraph(source: string, fileName: string): ParseResult 
     // with whatever partial graph was built before the failure.
   }
 
-  const graph = flagGovernorLimitSmells(visitor.result);
+  const graphWithSmells = flagGovernorLimitSmells(visitor.result);
+  const graph = trackVariableUsages(graphWithSmells, source);
 
   return { graph, errors: errorListener.errors };
 }

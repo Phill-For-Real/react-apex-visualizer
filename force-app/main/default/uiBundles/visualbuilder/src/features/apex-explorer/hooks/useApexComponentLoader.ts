@@ -39,6 +39,7 @@ export function useApexComponentLoader(): UseApexComponentLoaderResult {
 
   const setGraph = useExplorerStore((state) => state.setGraph);
   const setParseErrors = useExplorerStore((state) => state.setParseErrors);
+  const setSourceText = useExplorerStore((state) => state.setSourceText);
   const setDependencyStatus = useExplorerStore((state) => state.setDependencyStatus);
 
   const loadComponent = useCallback(
@@ -62,6 +63,7 @@ export function useApexComponentLoader(): UseApexComponentLoaderResult {
         const { graph, errors } = parseApexToGraph(record.body, record.name);
         setGraph(graph);
         setParseErrors(errors);
+        setSourceText(record.body);
 
         // Dependency fetch is best-effort and must never block or crash the
         // already-rendered Phase 1 diagram - MetadataComponentDependency is
@@ -88,7 +90,7 @@ export function useApexComponentLoader(): UseApexComponentLoaderResult {
         setLoading(false);
       }
     },
-    [setGraph, setParseErrors, setDependencyStatus]
+    [setGraph, setParseErrors, setSourceText, setDependencyStatus]
   );
 
   return { loadComponent, loading, error };

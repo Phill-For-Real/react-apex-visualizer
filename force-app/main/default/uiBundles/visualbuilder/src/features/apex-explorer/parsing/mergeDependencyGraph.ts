@@ -11,9 +11,31 @@ export interface DependencyTargetData {
   dependencyComponentId: string;
   dependencyComponentType: string;
   isDependencyNode: true;
+  /**
+   * True when this dependency target is the handler class a trigger
+   * dispatches into (root process node is a trigger AND the target is an
+   * ApexClass) - see isTriggerHandlerEdge below. Distinguishes "this is
+   * *the* handler class for the trigger you're looking at" from an
+   * arbitrary cross-class reference, so the UI (ExternalCallNode.tsx) can
+   * render it differently. Omitted (not `false`) for every other
+   * dependency target, consistent with how DependencyTargetData itself is
+   * only ever set on nodes that have it.
+   */
+  isTriggerHandlerLink?: true;
 }
 
 const PROCESS_COMPONENT_TYPES = new Set(['ApexClass', 'ApexTrigger']);
+
+/**
+ * Mirrors applyRuntimeOverlay.ts's rootComponentSimpleName pattern:
+ * ApexGraphVisitor.ts's visitTriggerUnit always prefixes a trigger's
+ * process-node label with "trigger " (see that file), so checking for the
+ * prefix is a cheap, reliable way to tell "the component currently being
+ * viewed is a trigger" without needing a separate boolean on GraphNode.
+ */
+function isTriggerRootNode(rootNode: GraphNode): boolean {
+  return /^trigger\s+/i.test(rootNode.label);
+}
 
 function nodeId(componentId: string): string {
   return `dependency-${componentId}`;
@@ -55,6 +77,7 @@ export function mergeDependencyGraph(
   const newNodes: GraphNode[] = [];
   const newEdges: Graph['edges'] = [];
   let edgeCounter = 0;
+  const rootIsTrigger = isTriggerRootNode(rootNode);
 
   for (const edge of dependencyEdges) {
     // Figure out which side of the edge is "the other component" relative
@@ -74,6 +97,12 @@ export function mergeDependencyGraph(
       continue; // self-referential row, nothing to add
     }
 
+    // A trigger's handler class: the component currently being viewed is a
+    // trigger, the trigger is the caller (not the callee) in this
+    // dependency row, and the other side is a plain ApexClass - see
+    // DependencyTargetData.isTriggerHandlerLink.
+    const isTriggerHandlerLink = rootIsTrigger && isRootSource && otherType === 'ApexClass';
+
     const id = nodeId(otherId);
     if (!existingIds.has(id)) {
       existingIds.add(id);
@@ -82,6 +111,7 @@ export function mergeDependencyGraph(
             dependencyComponentId: otherId,
             dependencyComponentType: otherType,
             isDependencyNode: true,
+            ...(isTriggerHandlerLink ? { isTriggerHandlerLink: true as const } : {}),
           } satisfies DependencyTargetData)
         : { isDependencyNode: true };
 

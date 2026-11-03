@@ -2,6 +2,7 @@ import { Handle, Position, type NodeProps } from '@xyflow/react';
 import { Badge } from '@/components/ui/badge';
 import type { Annotation, GraphNode } from '../model/graph';
 import type { ApexFlowNode } from './graphToFlow';
+import { useIsSearchMatch } from '../hooks/useIsSearchMatch';
 
 const SEVERITY_TO_BADGE_VARIANT: Record<Annotation['severity'], 'destructive' | 'secondary' | 'outline'> = {
   critical: 'destructive',
@@ -66,9 +67,17 @@ function annotationLabel(annotation: Annotation): string {
  * build spec's explicit differentiator versus a side-panel lint report.
  */
 export function ApexNodeShell({ graphNode, accentClassName, children }: ApexNodeShellProps) {
+  // Phase 5 find-by-name search (NodeSearchBar.tsx): a case-insensitive
+  // substring match on this node's label gets a visible highlight ring,
+  // independent of whichever node the search bar panned/zoomed to first -
+  // every matching node is highlighted, not just the one centered on.
+  const isSearchMatch = useIsSearchMatch(graphNode.label);
+
   return (
     <div
-      className={`relative min-w-[180px] max-w-[260px] rounded-md border bg-white px-3 py-2 text-xs shadow-sm ${accentClassName}`}
+      className={`relative min-w-[180px] max-w-[260px] rounded-md border bg-white px-3 py-2 text-xs shadow-sm ${accentClassName} ${
+        isSearchMatch ? 'ring-2 ring-yellow-400 ring-offset-1' : ''
+      }`}
     >
       <Handle type="target" position={Position.Top} />
       <div className="font-medium text-gray-900 break-words">{graphNode.label}</div>
