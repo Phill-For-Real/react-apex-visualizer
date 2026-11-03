@@ -144,4 +144,89 @@ describe('mergeDependencyGraph', () => {
     const merged = mergeDependencyGraph(graph, 'process-root-id', edges);
     expect(merged.nodes.filter((n) => n.kind === 'externalCall')).toHaveLength(0);
   });
+
+  describe('trigger-handler-link tagging', () => {
+    function triggerGraph(): Graph {
+      return {
+        nodes: [{ id: 'process-1', kind: 'process', label: 'trigger AccountTrigger', children: [] }],
+        edges: [],
+      };
+    }
+
+    it('tags the dependency target as isTriggerHandlerLink when root is a trigger calling a class', () => {
+      const graph = triggerGraph();
+      const edges: DependencyEdge[] = [
+        {
+          sourceId: 'process-root-id',
+          sourceName: 'AccountTrigger',
+          sourceType: 'ApexTrigger',
+          targetId: '01p000000000002',
+          targetName: 'AccountHandler',
+          targetType: 'ApexClass',
+        },
+      ];
+      const merged = mergeDependencyGraph(graph, 'process-root-id', edges);
+
+      const externalNode = merged.nodes.find((n) => n.kind === 'externalCall');
+      const data = externalNode?.data as Partial<DependencyTargetData>;
+      expect(data.isTriggerHandlerLink).toBe(true);
+    });
+
+    it('does not tag isTriggerHandlerLink when the root process node is a class, not a trigger', () => {
+      const graph = baseGraph(); // label 'AccountTrigger' but kind process with no "trigger " prefix
+      const edges: DependencyEdge[] = [
+        {
+          sourceId: 'process-root-id',
+          sourceName: 'AccountTrigger',
+          sourceType: 'ApexClass',
+          targetId: '01p000000000002',
+          targetName: 'AccountHandler',
+          targetType: 'ApexClass',
+        },
+      ];
+      const merged = mergeDependencyGraph(graph, 'process-root-id', edges);
+
+      const externalNode = merged.nodes.find((n) => n.kind === 'externalCall');
+      const data = externalNode?.data as Partial<DependencyTargetData>;
+      expect(data.isTriggerHandlerLink).toBeUndefined();
+    });
+
+    it('does not tag isTriggerHandlerLink when the trigger is the callee rather than the caller', () => {
+      const graph = triggerGraph();
+      const edges: DependencyEdge[] = [
+        {
+          sourceId: '01p000000000099',
+          sourceName: 'SomeOtherClass',
+          sourceType: 'ApexClass',
+          targetId: 'process-root-id',
+          targetName: 'AccountTrigger',
+          targetType: 'ApexTrigger',
+        },
+      ];
+      const merged = mergeDependencyGraph(graph, 'process-root-id', edges);
+
+      const externalNode = merged.nodes.find((n) => n.kind === 'externalCall');
+      const data = externalNode?.data as Partial<DependencyTargetData>;
+      expect(data.isTriggerHandlerLink).toBeUndefined();
+    });
+
+    it('does not tag isTriggerHandlerLink when the dependency target is not an ApexClass', () => {
+      const graph = triggerGraph();
+      const edges: DependencyEdge[] = [
+        {
+          sourceId: 'process-root-id',
+          sourceName: 'AccountTrigger',
+          sourceType: 'ApexTrigger',
+          targetId: '00N000000000003',
+          targetName: 'Custom_Field__c',
+          targetType: 'CustomField',
+        },
+      ];
+      const merged = mergeDependencyGraph(graph, 'process-root-id', edges);
+
+      const externalNode = merged.nodes.find((n) => n.kind === 'externalCall');
+      const data = externalNode?.data as Partial<DependencyTargetData>;
+      expect(data.isTriggerHandlerLink).toBeUndefined();
+    });
+  });
 });

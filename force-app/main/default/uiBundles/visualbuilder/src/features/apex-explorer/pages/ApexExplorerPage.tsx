@@ -28,12 +28,14 @@ export default function ApexExplorerPage() {
   const parseErrors = useExplorerStore((state) => state.parseErrors);
   const setGraph = useExplorerStore((state) => state.setGraph);
   const setParseErrors = useExplorerStore((state) => state.setParseErrors);
+  const setSourceText = useExplorerStore((state) => state.setSourceText);
   const hasGraph = useExplorerStore((state) => state.graph.nodes.length > 0);
 
   const handleParse = (text: string, name: string) => {
     const { graph, errors } = parseApexToGraph(text, name);
     setGraph(graph);
     setParseErrors(errors);
+    setSourceText(text);
   };
 
   const handleSubmit = (e: React.FormEvent) => {

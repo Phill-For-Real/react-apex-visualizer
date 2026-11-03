@@ -30,11 +30,23 @@ export interface ViewSlice {
   dependencyMessage: string | null;
   runtimeOverlayStatus: RuntimeOverlayStatus;
   runtimeOverlayMessage: string | null;
+  /**
+   * The node currently shown in the Phase 5 detail dialog (NodeDetailDialog.tsx),
+   * set by ApexFlowCanvas.tsx's onNodeClick handler. Which node is
+   * "selected" for this transient, UI-only purpose belongs in the view
+   * slice, not the model slice - it's not data derived from code (see
+   * docs/design.md section 6's model/view split).
+   */
+  selectedNodeId: string | null;
+  /** Current text in the Phase 5 find-by-name search bar - view-only, like selectedNodeId above. */
+  searchQuery: string;
   setPosition: (nodeId: string, position: NodePosition) => void;
   toggleGroupCollapsed: (groupId: string) => void;
   setDependencyStatus: (status: DependencyFetchStatus, message?: string | null) => void;
   setActiveTraceId: (traceId: string | null) => void;
   setRuntimeOverlayStatus: (status: RuntimeOverlayStatus, message?: string | null) => void;
+  setSelectedNodeId: (nodeId: string | null) => void;
+  setSearchQuery: (query: string) => void;
 }
 
 export const createViewSlice = (
@@ -49,6 +61,8 @@ export const createViewSlice = (
   dependencyMessage: null,
   runtimeOverlayStatus: 'idle',
   runtimeOverlayMessage: null,
+  selectedNodeId: null,
+  searchQuery: '',
   setPosition: (nodeId, position) =>
     set((state) => ({ positions: { ...state.positions, [nodeId]: position } })),
   toggleGroupCollapsed: (groupId) =>
@@ -62,4 +76,6 @@ export const createViewSlice = (
   setActiveTraceId: (activeTraceId) => set(() => ({ activeTraceId })),
   setRuntimeOverlayStatus: (runtimeOverlayStatus, runtimeOverlayMessage = null) =>
     set(() => ({ runtimeOverlayStatus, runtimeOverlayMessage })),
+  setSelectedNodeId: (selectedNodeId) => set(() => ({ selectedNodeId })),
+  setSearchQuery: (searchQuery) => set(() => ({ searchQuery })),
 });

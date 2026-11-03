@@ -20,8 +20,13 @@ import {
   type MethodCallExpressionContext,
   type ModifierContext,
   type ApexParserRuleContext,
+  type FieldDeclarationContext,
+  type LocalVariableDeclarationContext,
+  type FormalParameterContext,
+  type VariableDeclaratorContext,
 } from '@apexdevtools/apex-parser';
 import type { GraphNode, GraphEdge, NodeKind, SourceRef } from '../model/graph';
+import type { VariableInfo } from './variableInfo';
 
 interface Accumulator {
   nodes: GraphNode[];
@@ -87,6 +92,64 @@ export class ApexGraphVisitor extends ApexParserBaseVisitor<void> {
     return this.containerStack[this.containerStack.length - 1];
   }
 
+  /**
+   * Nearest open container whose kind is 'step' (a method) or 'process' (a
+   * class/trigger body, for locals declared directly in a static
+   * initializer-like position) - used for local variable declarations so
+   * they attach to the owning method/class rather than to a nested
+   * if/loop/try block that merely happens to be the innermost container at
+   * the declaration site. Falls back to the innermost container if no
+   * step/process ancestor is on the stack (shouldn't normally happen, but
+   * degrades gracefully rather than dropping the variable).
+   */
+  private currentMethodOrProcessContainer(): string | undefined {
+    for (let i = this.containerStack.length - 1; i >= 0; i -= 1) {
+      const id = this.containerStack[i];
+      const node = this.acc.nodes.find((n) => n.id === id);
+      if (node && (node.kind === 'step' || node.kind === 'process')) {
+        return id;
+      }
+    }
+    return this.currentContainer();
+  }
+
+  /**
+   * Appends variable declarations onto a container node's
+   * `data.variables` (GraphNode's existing kind-specific metadata escape
+   * hatch - see model/graph.ts). Looked up by id rather than captured by
+   * reference because emitContainerNode/addNode push onto this.acc.nodes
+   * directly, so the node already exists in the accumulator by the time
+   * this is called from within withContainer's callback.
+   */
+  private attachVariables(containerId: string | undefined, variables: VariableInfo[]): void {
+    if (!containerId || variables.length === 0) return;
+    const container = this.acc.nodes.find((n) => n.id === containerId);
+    if (!container) return;
+    const existing = (container.data?.variables as VariableInfo[] | undefined) ?? [];
+    container.data = { ...container.data, variables: [...existing, ...variables] };
+  }
+
+  /**
+   * Shared shape extraction for field/local variable declarations - both
+   * FieldDeclarationContext and LocalVariableDeclarationContext expose the
+   * same typeRef()/variableDeclarators() shape.
+   */
+  private extractVariableDeclarations(
+    ctx: FieldDeclarationContext | LocalVariableDeclarationContext,
+    kind: 'field' | 'local'
+  ): VariableInfo[] {
+    const type = this.originalText(ctx.typeRef());
+    return ctx
+      .variableDeclarators()
+      .variableDeclarator_list()
+      .map((declarator: VariableDeclaratorContext) => ({
+        name: declarator.id().getText(),
+        type,
+        line: declarator.start.line,
+        kind,
+      }));
+  }
+
   private addNode(node: GraphNode): void {
     this.acc.nodes.push(node);
     const parentId = this.currentContainer();
@@ -143,7 +206,46 @@ export class ApexGraphVisitor extends ApexParserBaseVisitor<void> {
   visitMethodDeclaration = (ctx: MethodDeclarationContext): void => {
     const name = ctx.id().getText();
     const id = this.emitContainerNode('step', `method ${name}()`, ctx);
+    this.attachVariables(id, this.extractFormalParameters(ctx));
     this.withContainer(id, () => this.visitChildren(ctx));
+  };
+
+  private extractFormalParameters(ctx: MethodDeclarationContext): VariableInfo[] {
+    const parameters = ctx.formalParameters()?.formalParameterList()?.formalParameter_list() ?? [];
+    return parameters.map((p: FormalParameterContext) => ({
+      name: p.id().getText(),
+      type: this.originalText(p.typeRef()),
+      line: p.start.line,
+      kind: 'parameter' as const,
+    }));
+  }
+
+  /**
+   * Class-level field declarations (e.g. `private Integer counter;`).
+   * Attached onto whichever container is currently open - for a field this
+   * is always the enclosing class's own `process` node, since fields are
+   * only legal as direct children of a class body. Still delegates to
+   * visitChildren so an initializer expression (e.g. `Integer x =
+   * [SELECT COUNT() FROM Account];`) is traversed exactly as it was before
+   * this override existed.
+   */
+  visitFieldDeclaration = (ctx: FieldDeclarationContext): void => {
+    this.attachVariables(this.currentContainer(), this.extractVariableDeclarations(ctx, 'field'));
+    this.visitChildren(ctx);
+  };
+
+  /**
+   * In-method local variable declarations (e.g. `Integer total = 0;`).
+   * Attached onto the enclosing method's `step` node (or the class/trigger
+   * `process` node as a fallback) rather than onto a nested if/loop/try
+   * container, so "variables in scope under this method" stays a single,
+   * stable list regardless of which branch a declaration happens to sit
+   * in - a deliberate simplification per docs/design.md's non-goal of a
+   * full symbol table/scope resolver.
+   */
+  visitLocalVariableDeclaration = (ctx: LocalVariableDeclarationContext): void => {
+    this.attachVariables(this.currentMethodOrProcessContainer(), this.extractVariableDeclarations(ctx, 'local'));
+    this.visitChildren(ctx);
   };
 
   visitIfStatement = (ctx: IfStatementContext): void => {
