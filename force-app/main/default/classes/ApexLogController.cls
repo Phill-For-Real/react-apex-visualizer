@@ -97,20 +97,32 @@ global class ApexLogController {
         RestRequest req = RestContext.request;
         RestResponse res = RestContext.response;
 
-        String resourcePath = req.resourcePath;
+        // RestRequest.resourcePath holds the literal @RestResource urlMapping
+        // pattern string, NOT the resolved request path - requestUri is the
+        // actual resolved path to match against. Confirmed empirically
+        // against a live org (see ApexSourceBrowserController's header
+        // comment for the full story).
+        String path = stripQueryString(req.requestUri);
 
-        if (resourcePath == '/apex-log-reader/logs') {
+        if (path == '/apex-log-reader/logs') {
             listLogs(req.params.get('scope'), res);
-        } else if (resourcePath.startsWith('/apex-log-reader/logs/') && resourcePath.endsWith('/body')) {
-            String logId = resourcePath.substring(
+        } else if (path.startsWith('/apex-log-reader/logs/') && path.endsWith('/body')) {
+            String logId = path.substring(
                 '/apex-log-reader/logs/'.length(),
-                resourcePath.length() - '/body'.length()
+                path.length() - '/body'.length()
             );
             getLogBody(logId, res);
         } else {
             res.statusCode = 404;
-            res.responseBody = Blob.valueOf(JSON.serialize(new Map<String, String>{ 'error' => 'Not found' }));
+            res.responseBody = Blob.valueOf(
+                JSON.serialize(new Map<String, String>{ 'error' => 'Not found', 'requestUri' => req.requestUri })
+            );
         }
+    }
+
+    private static String stripQueryString(String uri) {
+        Integer questionMarkIndex = uri.indexOf('?');
+        return questionMarkIndex >= 0 ? uri.substring(0, questionMarkIndex) : uri;
     }
 
     private static void writeJson(RestResponse res, Integer statusCode, Object payload) {

@@ -36,8 +36,8 @@ public class ApexDependencyControllerTest {
     @IsTest
     static void testMissingComponentIdReturnsGracefulEmptyResult() {
         RestRequest req = new RestRequest();
-        req.resourcePath = '/apex-dependency-graph/dependencies';
-        req.requestUri = '/services/apexrest/apex-dependency-graph/dependencies';
+        req.resourcePath = '/services/apexrest/apex-dependency-graph/*';
+        req.requestUri = '/apex-dependency-graph/dependencies';
         req.httpMethod = 'GET';
 
         RestContext.request = req;
@@ -55,8 +55,8 @@ public class ApexDependencyControllerTest {
     @IsTest
     static void testNotFoundEndpoint() {
         RestRequest req = new RestRequest();
-        req.resourcePath = '/apex-dependency-graph/invalid';
-        req.requestUri = '/services/apexrest/apex-dependency-graph/invalid';
+        req.resourcePath = '/services/apexrest/apex-dependency-graph/*';
+        req.requestUri = '/apex-dependency-graph/invalid';
         req.httpMethod = 'GET';
 
         RestContext.request = req;
@@ -89,8 +89,8 @@ public class ApexDependencyControllerTest {
         Test.setMock(HttpCalloutMock.class, new ToolingQueryMock(200, mockBody));
 
         RestRequest req = new RestRequest();
-        req.resourcePath = '/apex-dependency-graph/dependencies';
-        req.requestUri = '/services/apexrest/apex-dependency-graph/dependencies?componentId=01p000000000001';
+        req.resourcePath = '/services/apexrest/apex-dependency-graph/*';
+        req.requestUri = '/apex-dependency-graph/dependencies?componentId=01p000000000001';
         req.params.put('componentId', '01p000000000001');
         req.httpMethod = 'GET';
 
@@ -121,8 +121,8 @@ public class ApexDependencyControllerTest {
         Test.setMock(HttpCalloutMock.class, new ToolingQueryMock(500, '{"error":"boom"}'));
 
         RestRequest req = new RestRequest();
-        req.resourcePath = '/apex-dependency-graph/dependencies';
-        req.requestUri = '/services/apexrest/apex-dependency-graph/dependencies?componentId=01p000000000001';
+        req.resourcePath = '/services/apexrest/apex-dependency-graph/*';
+        req.requestUri = '/apex-dependency-graph/dependencies?componentId=01p000000000001';
         req.params.put('componentId', '01p000000000001');
         req.httpMethod = 'GET';
 
@@ -146,8 +146,8 @@ public class ApexDependencyControllerTest {
         Test.setMock(HttpCalloutMock.class, new ToolingQueryMock(200, 'not json'));
 
         RestRequest req = new RestRequest();
-        req.resourcePath = '/apex-dependency-graph/dependencies';
-        req.requestUri = '/services/apexrest/apex-dependency-graph/dependencies?componentId=01p000000000001';
+        req.resourcePath = '/services/apexrest/apex-dependency-graph/*';
+        req.requestUri = '/apex-dependency-graph/dependencies?componentId=01p000000000001';
         req.params.put('componentId', '01p000000000001');
         req.httpMethod = 'GET';
 

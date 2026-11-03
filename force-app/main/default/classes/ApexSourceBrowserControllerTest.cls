@@ -7,8 +7,8 @@ public class ApexSourceBrowserControllerTest {
         // Full integration testing requires a live org with actual Tooling API access.
 
         RestRequest req = new RestRequest();
-        req.resourcePath = '/apex-source-browser/classes';
-        req.requestUri = '/services/apexrest/apex-source-browser/classes';
+        req.resourcePath = '/services/apexrest/apex-source-browser/*';
+        req.requestUri = '/apex-source-browser/classes';
         req.httpMethod = 'GET';
 
         RestContext.request = req;
@@ -24,8 +24,8 @@ public class ApexSourceBrowserControllerTest {
     @IsTest
     static void testListTriggersStructure() {
         RestRequest req = new RestRequest();
-        req.resourcePath = '/apex-source-browser/triggers';
-        req.requestUri = '/services/apexrest/apex-source-browser/triggers';
+        req.resourcePath = '/services/apexrest/apex-source-browser/*';
+        req.requestUri = '/apex-source-browser/triggers';
         req.httpMethod = 'GET';
 
         RestContext.request = req;
@@ -38,8 +38,8 @@ public class ApexSourceBrowserControllerTest {
     @IsTest
     static void testNotFoundEndpoint() {
         RestRequest req = new RestRequest();
-        req.resourcePath = '/apex-source-browser/invalid';
-        req.requestUri = '/services/apexrest/apex-source-browser/invalid';
+        req.resourcePath = '/services/apexrest/apex-source-browser/*';
+        req.requestUri = '/apex-source-browser/invalid';
         req.httpMethod = 'GET';
 
         RestContext.request = req;

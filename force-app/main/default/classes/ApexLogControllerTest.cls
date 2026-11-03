@@ -68,8 +68,8 @@ public class ApexLogControllerTest {
     @IsTest
     static void testNotFoundEndpoint() {
         RestRequest req = new RestRequest();
-        req.resourcePath = '/apex-log-reader/invalid';
-        req.requestUri = '/services/apexrest/apex-log-reader/invalid';
+        req.resourcePath = '/services/apexrest/apex-log-reader/*';
+        req.requestUri = '/apex-log-reader/invalid';
         req.httpMethod = 'GET';
 
         RestContext.request = req;
@@ -103,8 +103,8 @@ public class ApexLogControllerTest {
         Test.setMock(HttpCalloutMock.class, new ToolingQueryMock(200, mockBody));
 
         RestRequest req = new RestRequest();
-        req.resourcePath = '/apex-log-reader/logs';
-        req.requestUri = '/services/apexrest/apex-log-reader/logs';
+        req.resourcePath = '/services/apexrest/apex-log-reader/*';
+        req.requestUri = '/apex-log-reader/logs';
         req.httpMethod = 'GET';
 
         RestContext.request = req;
@@ -135,8 +135,8 @@ public class ApexLogControllerTest {
         Test.setMock(HttpCalloutMock.class, new ToolingQueryMock(200, mockBody));
 
         RestRequest req = new RestRequest();
-        req.resourcePath = '/apex-log-reader/logs';
-        req.requestUri = '/services/apexrest/apex-log-reader/logs?scope=all';
+        req.resourcePath = '/services/apexrest/apex-log-reader/*';
+        req.requestUri = '/apex-log-reader/logs?scope=all';
         req.params.put('scope', 'all');
         req.httpMethod = 'GET';
 
@@ -159,8 +159,8 @@ public class ApexLogControllerTest {
         Test.setMock(HttpCalloutMock.class, new ToolingQueryMock(500, '{"error":"boom"}'));
 
         RestRequest req = new RestRequest();
-        req.resourcePath = '/apex-log-reader/logs';
-        req.requestUri = '/services/apexrest/apex-log-reader/logs';
+        req.resourcePath = '/services/apexrest/apex-log-reader/*';
+        req.requestUri = '/apex-log-reader/logs';
         req.httpMethod = 'GET';
 
         RestContext.request = req;
@@ -183,8 +183,8 @@ public class ApexLogControllerTest {
         Test.setMock(HttpCalloutMock.class, new ToolingQueryMock(200, 'not json'));
 
         RestRequest req = new RestRequest();
-        req.resourcePath = '/apex-log-reader/logs';
-        req.requestUri = '/services/apexrest/apex-log-reader/logs';
+        req.resourcePath = '/services/apexrest/apex-log-reader/*';
+        req.requestUri = '/apex-log-reader/logs';
         req.httpMethod = 'GET';
 
         RestContext.request = req;
@@ -204,8 +204,8 @@ public class ApexLogControllerTest {
     @IsTest
     static void testGetLogBodyMissingIdReturnsGracefulEmptyResult() {
         RestRequest req = new RestRequest();
-        req.resourcePath = '/apex-log-reader/logs//body';
-        req.requestUri = '/services/apexrest/apex-log-reader/logs//body';
+        req.resourcePath = '/services/apexrest/apex-log-reader/*';
+        req.requestUri = '/apex-log-reader/logs//body';
         req.httpMethod = 'GET';
 
         RestContext.request = req;
@@ -230,8 +230,8 @@ public class ApexLogControllerTest {
         Test.setMock(HttpCalloutMock.class, new LogBodyMock(200, rawLog));
 
         RestRequest req = new RestRequest();
-        req.resourcePath = '/apex-log-reader/logs/07L000000000001/body';
-        req.requestUri = '/services/apexrest/apex-log-reader/logs/07L000000000001/body';
+        req.resourcePath = '/services/apexrest/apex-log-reader/*';
+        req.requestUri = '/apex-log-reader/logs/07L000000000001/body';
         req.httpMethod = 'GET';
 
         RestContext.request = req;
@@ -255,8 +255,8 @@ public class ApexLogControllerTest {
         Test.setMock(HttpCalloutMock.class, new LogBodyMock(404, 'Not Found'));
 
         RestRequest req = new RestRequest();
-        req.resourcePath = '/apex-log-reader/logs/07L000000000099/body';
-        req.requestUri = '/services/apexrest/apex-log-reader/logs/07L000000000099/body';
+        req.resourcePath = '/services/apexrest/apex-log-reader/*';
+        req.requestUri = '/apex-log-reader/logs/07L000000000099/body';
         req.httpMethod = 'GET';
 
         RestContext.request = req;

@@ -49,30 +49,35 @@ global class ApexSourceBrowserController {
         RestRequest req = RestContext.request;
         RestResponse res = RestContext.response;
 
-        String resourcePath = req.resourcePath;
+        // RestRequest.resourcePath holds the literal @RestResource urlMapping
+        // pattern string (e.g. "/services/apexrest/apex-source-browser/*"),
+        // NOT the resolved request path - requestUri is the actual resolved
+        // path to match against. Confirmed empirically against a live org;
+        // this is the opposite of what the class's original implementation
+        // assumed, which made every route comparison below always fail.
+        String path = stripQueryString(req.requestUri);
 
-        if (resourcePath == '/apex-source-browser/classes') {
+        if (path == '/apex-source-browser/classes') {
             listClasses(res);
-        } else if (resourcePath.startsWith('/apex-source-browser/classes/')) {
-            String classId = resourcePath.substring('/apex-source-browser/classes/'.length());
+        } else if (path.startsWith('/apex-source-browser/classes/')) {
+            String classId = path.substring('/apex-source-browser/classes/'.length());
             getClass(classId, res);
-        } else if (resourcePath == '/apex-source-browser/triggers') {
+        } else if (path == '/apex-source-browser/triggers') {
             listTriggers(res);
-        } else if (resourcePath.startsWith('/apex-source-browser/triggers/')) {
-            String triggerId = resourcePath.substring('/apex-source-browser/triggers/'.length());
+        } else if (path.startsWith('/apex-source-browser/triggers/')) {
+            String triggerId = path.substring('/apex-source-browser/triggers/'.length());
             getTrigger(triggerId, res);
         } else {
             res.statusCode = 404;
             res.responseBody = Blob.valueOf(
-                JSON.serialize(
-                    new Map<String, String>{
-                        'error' => 'Not found',
-                        'resourcePath' => resourcePath,
-                        'requestUri' => req.requestUri
-                    }
-                )
+                JSON.serialize(new Map<String, String>{ 'error' => 'Not found', 'requestUri' => req.requestUri })
             );
         }
+    }
+
+    private static String stripQueryString(String uri) {
+        Integer questionMarkIndex = uri.indexOf('?');
+        return questionMarkIndex >= 0 ? uri.substring(0, questionMarkIndex) : uri;
     }
 
     private static void writeJson(RestResponse res, Integer statusCode, Object payload) {
