@@ -187,7 +187,7 @@ global class ApexDependencyController {
 
         if (httpRes.getStatusCode() != 200) {
             throw new DependencyQueryException(
-                'Tooling API query returned HTTP ' + httpRes.getStatusCode()
+                'Tooling API query returned HTTP ' + httpRes.getStatusCode() + ': ' + httpRes.getBody()
             );
         }
 

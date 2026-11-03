@@ -39,6 +39,7 @@ describe('useApexComponentLoader', () => {
       name: 'AccountHandler',
       type: 'Class',
       body: SAMPLE_SOURCE,
+      isHidden: false,
     });
     vi.mocked(getComponentDependencies).mockResolvedValue({
       edges: [],
@@ -71,6 +72,7 @@ describe('useApexComponentLoader', () => {
       name: 'AccountHandler',
       type: 'Class',
       body: SAMPLE_SOURCE,
+      isHidden: false,
     });
     vi.mocked(getComponentDependencies).mockResolvedValue({
       edges: [
@@ -116,6 +118,28 @@ describe('useApexComponentLoader', () => {
     });
     expect(result.current.loading).toBe(false);
     // Dependency fetch is never attempted if the source itself failed to load.
+    expect(getComponentDependencies).not.toHaveBeenCalled();
+  });
+
+  it('sets a clear error instead of attempting to parse a hidden (managed-package) body', async () => {
+    vi.mocked(getApexClass).mockResolvedValue({
+      id: '01p000000000002',
+      name: 'SomeManagedClass',
+      type: 'Class',
+      body: '(hidden)',
+      isHidden: true,
+    });
+
+    const { result } = renderHook(() => useApexComponentLoader());
+
+    await act(async () => {
+      await result.current.loadComponent({ id: '01p000000000002', name: 'SomeManagedClass', type: 'Class' });
+    });
+
+    await waitFor(() => {
+      expect(result.current.error).toContain('hidden');
+    });
+    expect(useExplorerStore.getState().graph.nodes.length).toBe(0);
     expect(getComponentDependencies).not.toHaveBeenCalled();
   });
 });

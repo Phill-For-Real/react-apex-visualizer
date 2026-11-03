@@ -12,6 +12,13 @@ export interface ApexSourceItem {
 
 export interface ApexSourceRecord extends ApexSourceItem {
   body: string;
+  /**
+   * True when `body` is Salesforce's "(hidden)" placeholder for a
+   * managed-package/certified component whose real source the running
+   * user isn't entitled to see - not valid Apex, must never be fed into
+   * the parser.
+   */
+  isHidden: boolean;
 }
 
 const APEX_REST_BASE = '/services/apexrest/apex-source-browser';

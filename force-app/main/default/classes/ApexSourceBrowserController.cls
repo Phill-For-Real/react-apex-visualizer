@@ -23,11 +23,17 @@ global class ApexSourceBrowserController {
         public String name;
         public String type; // 'Class' or 'Trigger'
         public String body;
+        // True when Body is the literal placeholder "(hidden)" Salesforce
+        // returns for managed-package/certified components whose source the
+        // running user isn't entitled to see - not a real Apex body, so the
+        // client must not feed it into the Apex parser.
+        public Boolean isHidden;
 
         public SourceRecord(String id, String name, String type, String body) {
             this.id = id;
             this.name = name;
             this.type = type;
+            this.isHidden = body == '(hidden)';
             this.body = body;
         }
     }

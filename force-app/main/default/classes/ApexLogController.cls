@@ -222,7 +222,9 @@ global class ApexLogController {
         HttpResponse httpRes = http.send(httpReq);
 
         if (httpRes.getStatusCode() != 200) {
-            throw new LogQueryException('Tooling API log body fetch returned HTTP ' + httpRes.getStatusCode());
+            throw new LogQueryException(
+                'Tooling API log body fetch returned HTTP ' + httpRes.getStatusCode() + ': ' + httpRes.getBody()
+            );
         }
 
         return httpRes.getBody();
@@ -254,7 +256,9 @@ global class ApexLogController {
         HttpResponse httpRes = http.send(httpReq);
 
         if (httpRes.getStatusCode() != 200) {
-            throw new LogQueryException('Tooling API query returned HTTP ' + httpRes.getStatusCode());
+            throw new LogQueryException(
+                'Tooling API query returned HTTP ' + httpRes.getStatusCode() + ': ' + httpRes.getBody()
+            );
         }
 
         Map<String, Object> parsed = (Map<String, Object>) JSON.deserializeUntyped(httpRes.getBody());

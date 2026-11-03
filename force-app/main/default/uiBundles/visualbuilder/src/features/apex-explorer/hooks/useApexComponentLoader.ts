@@ -53,6 +53,12 @@ export function useApexComponentLoader(): UseApexComponentLoaderResult {
             ? await getApexTrigger(component.id)
             : await getApexClass(component.id);
 
+        if (record.isHidden) {
+          throw new Error(
+            `${record.name}'s source is hidden (it belongs to a managed package or is certified) - there is no Apex body for this org to parse.`
+          );
+        }
+
         const { graph, errors } = parseApexToGraph(record.body, record.name);
         setGraph(graph);
         setParseErrors(errors);
