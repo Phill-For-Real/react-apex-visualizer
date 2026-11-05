@@ -16,7 +16,7 @@ describe('viewSlice', () => {
 
     // Return a proxy that always gives the latest state
     return new Proxy({}, {
-      get: (_target, prop) => (currentState as unknown as Record<string, unknown>)[prop],
+      get: (_target, prop) => (currentState as unknown as Record<string, unknown>)[prop as string],
     }) as ViewSlice;
   }
 

@@ -111,6 +111,18 @@ describe('getCollapsibleNodeIds', () => {
     expect(result.sort()).toEqual(['group-1', 'loop-1', 'tryCatch-1']);
   });
 
+  it('also identifies step (method) nodes with children, since they have their own collapse toggle too', () => {
+    const graph: Graph = {
+      nodes: [
+        { id: 'step-1', kind: 'step', label: 'method foo()', children: ['soql-1'] },
+        { id: 'soql-1', kind: 'dataOperation', label: 'SOQL', children: [] },
+      ],
+      edges: [],
+    };
+    const result = getCollapsibleNodeIds(graph);
+    expect(result).toEqual(['step-1']);
+  });
+
   it('excludes non-container nodes', () => {
     const graph: Graph = {
       nodes: [
