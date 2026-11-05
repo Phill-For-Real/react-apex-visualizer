@@ -32,6 +32,16 @@ export interface NavigationStackEntry {
   type: 'Class' | 'Trigger';
 }
 
+/**
+ * A navigation history entry representing a component that was loaded.
+ * Used by NavigationBreadcrumb.tsx to render the breadcrumb trail.
+ */
+export interface NavigationHistoryEntry {
+  id: string;
+  name: string;
+  type: 'Class' | 'Trigger';
+}
+
 export interface ViewSlice {
   positions: Record<string, NodePosition>;
   collapsedGroups: string[];
@@ -61,6 +71,11 @@ export interface ViewSlice {
    * via the normal load pipeline, avoiding Graph caching duplication.
    */
   navigationStack: NavigationStackEntry[];
+  /**
+   * Navigation history stack for breadcrumb trail. Each successful component
+   * load (from Browse Org or click-through navigation) pushes an entry.
+   */
+  navigationHistory: NavigationHistoryEntry[];
   setPosition: (nodeId: string, position: NodePosition) => void;
   toggleGroupCollapsed: (groupId: string) => void;
   collapseAllGroups: (nodeIds: string[]) => void;
@@ -73,6 +88,17 @@ export interface ViewSlice {
   addToRecentlyViewed: (component: RecentlyViewedComponent) => void;
   pushToNavigationStack: (entry: NavigationStackEntry) => void;
   popFromNavigationStack: () => NavigationStackEntry | undefined;
+  /**
+   * Push a component onto the navigation history stack. Called after
+   * successfully loading a component to record the navigation.
+   */
+  pushNavigationHistory: (entry: NavigationHistoryEntry) => void;
+  /**
+   * Truncate the navigation history to a specific index (used when clicking
+   * a breadcrumb to go back). The history array is cut back to the given
+   * index (inclusive).
+   */
+  truncateNavigationHistory: (index: number) => void;
 }
 
 const MAX_RECENTLY_VIEWED = 8;
@@ -93,6 +119,7 @@ export const createViewSlice = (
   searchQuery: '',
   recentlyViewed: [],
   navigationStack: [],
+  navigationHistory: [],
   setPosition: (nodeId, position) =>
     set((state) => ({ positions: { ...state.positions, [nodeId]: position } })),
   toggleGroupCollapsed: (groupId) =>
@@ -142,4 +169,17 @@ export const createViewSlice = (
     });
     return poppedEntry;
   },
+  pushNavigationHistory: (entry) =>
+    set((state) => {
+      // Avoid duplicate consecutive entries (same id and type)
+      const last = state.navigationHistory[state.navigationHistory.length - 1];
+      if (last && last.id === entry.id && last.type === entry.type) {
+        return {};
+      }
+      return { navigationHistory: [...state.navigationHistory, entry] };
+    }),
+  truncateNavigationHistory: (index) =>
+    set((state) => ({
+      navigationHistory: state.navigationHistory.slice(0, index + 1),
+    })),
 });

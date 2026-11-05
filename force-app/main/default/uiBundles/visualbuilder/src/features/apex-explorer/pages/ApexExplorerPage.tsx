@@ -7,6 +7,7 @@ import { useExplorerStore } from '../store/explorerStore';
 import { ApexFlowCanvas } from '../components/ApexFlowCanvas';
 import { ApexSourceBrowser } from '../components/ApexSourceBrowser';
 import { ApexLogPicker } from '../components/ApexLogPicker';
+import { NavigationBreadcrumb } from '../components/NavigationBreadcrumb';
 
 const SAMPLE_SOURCE = `public class AccountProcessor {
     public void processAccounts(List<Id> accountIds) {
@@ -126,6 +127,8 @@ export default function ApexExplorerPage() {
           </AlertDescription>
         </Alert>
       )}
+
+      <NavigationBreadcrumb />
 
       <ApexFlowCanvas />
 
