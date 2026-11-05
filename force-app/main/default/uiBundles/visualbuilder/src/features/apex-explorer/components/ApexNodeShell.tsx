@@ -65,6 +65,10 @@ function annotationLabel(annotation: Annotation): string {
  * Shared chrome for leaf node types: label, source line, and annotation
  * badges rendered directly on the node - this in-diagram visibility is the
  * build spec's explicit differentiator versus a side-panel lint report.
+ *
+ * Labels are clamped to 3 lines to prevent excessively tall nodes that can
+ * throw off elkjs layout spacing. When text is truncated, a trailing ellipsis
+ * (…) signals there's more to see; clicking the node opens NodeDetailDialog.
  */
 export function ApexNodeShell({ graphNode, accentClassName, children }: ApexNodeShellProps) {
   // Phase 5 find-by-name search (NodeSearchBar.tsx): a case-insensitive
@@ -80,7 +84,7 @@ export function ApexNodeShell({ graphNode, accentClassName, children }: ApexNode
       }`}
     >
       <Handle type="target" position={Position.Top} />
-      <div className="font-medium text-gray-900 break-words">{graphNode.label}</div>
+      <div className="font-medium text-gray-900 break-words line-clamp-3">{graphNode.label}</div>
       {graphNode.sourceRef && (
         <div className="mt-0.5 text-[10px] text-gray-400">line {graphNode.sourceRef.startLine}</div>
       )}
