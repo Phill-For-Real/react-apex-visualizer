@@ -9,6 +9,7 @@ import { ApexSourceBrowser } from '../components/ApexSourceBrowser';
 import { ApexLogPicker } from '../components/ApexLogPicker';
 import { NavigationBreadcrumb } from '../components/NavigationBreadcrumb';
 import { SecondaryApexPanel } from '../components/SecondaryApexPanel';
+import { QuickOpenPalette } from '../components/QuickOpenPalette';
 
 const SAMPLE_SOURCE = `public class AccountProcessor {
     public void processAccounts(List<Id> accountIds) {
@@ -66,9 +67,11 @@ export default function ApexExplorerPage() {
   };
 
   return (
-    <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold">Apex Flow Explorer</h1>
+    <>
+      <QuickOpenPalette />
+      <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-6">
+        <div>
+          <h1 className="text-2xl font-bold">Apex Flow Explorer</h1>
         <p className="text-gray-600 mt-2">
           Paste, upload, or browse Apex classes and triggers to see them as interactive flowcharts,
           with SOQL/DML-in-loop issues flagged directly on the diagram.
@@ -156,6 +159,7 @@ export default function ApexExplorerPage() {
           <ApexLogPicker />
         </div>
       )}
-    </div>
+      </div>
+    </>
   );
 }
