@@ -12,6 +12,7 @@ import {
 } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
 import { ChevronDown, ChevronUp } from 'lucide-react';
+import type { Graph } from '../model/graph';
 import { useExplorerStore } from '../store/explorerStore';
 import { useApexComponentLoader } from '../hooks/useApexComponentLoader';
 import { graphToFlow, type ApexFlowNode } from './graphToFlow';
@@ -42,6 +43,21 @@ const nodeTypes: NodeTypes = {
   tryCatchGroupNode: TryCatchGroupNode,
   groupNode: GenericGroupNode,
 };
+
+interface ApexFlowCanvasProps {
+  /**
+   * If provided, renders this graph instead of reading from the global store.
+   * Used by the secondary comparison panel. If not provided, reads from the
+   * primary view's model slice.
+   */
+  graph?: Graph;
+  /**
+   * Whether this is a secondary/read-only instance. When true, the
+   * node-detail dialog and search bar are hidden since they depend on
+   * global view state (selectedNodeId, searchQuery).
+   */
+  isSecondary?: boolean;
+}
 
 /**
  * Toolbar for bulk collapse/expand operations on all container nodes.
@@ -87,12 +103,15 @@ function CollapseToolbar() {
 }
 
 /**
- * Apex-agnostic React Flow canvas: renders whatever Graph is in the model
- * slice. Contains no Apex-specific logic - the adapter layer upstream is
- * responsible for producing the generic schema this component consumes.
+ * Apex-agnostic React Flow canvas: renders either a provided Graph prop or
+ * the graph from the primary model slice. Contains no Apex-specific logic -
+ * the adapter layer upstream is responsible for producing the generic schema
+ * this component consumes.
  */
-export function ApexFlowCanvas() {
-  const graph = useExplorerStore((state) => state.graph);
+export function ApexFlowCanvas({ graph: providedGraph, isSecondary = false }: ApexFlowCanvasProps = {}) {
+  const storeGraph = useExplorerStore((state) => state.graph);
+  const graph = providedGraph ?? storeGraph;
+
   const collapsedGroups = useExplorerStore((state) => state.collapsedGroups);
   const methodSortMode = useExplorerStore((state) => state.methodSortMode);
   const dependencyStatus = useExplorerStore((state) => state.dependencyStatus);
@@ -124,8 +143,11 @@ export function ApexFlowCanvas() {
   // onClick, per the task's suggested approach - individual node
   // components (e.g. ExternalCallNode.tsx) that have their own click
   // behavior call stopPropagation() to opt out.
+  // In secondary mode, suppress node clicks since the dialog is global state.
   const handleNodeClick: NodeMouseHandler<ApexFlowNode> = (_event, node) => {
-    setSelectedNodeId(node.id);
+    if (!isSecondary) {
+      setSelectedNodeId(node.id);
+    }
   };
 
   const handleBackClick = () => {
@@ -195,12 +217,16 @@ export function ApexFlowCanvas() {
           <Background />
           <Controls />
           <MiniMap />
-          <Panel position="top-left">
-            <CollapseToolbar />
-          </Panel>
-          <Panel position="top-center">
-            <NodeSearchBar />
-          </Panel>
+          {!isSecondary && (
+            <Panel position="top-left">
+              <CollapseToolbar />
+            </Panel>
+          )}
+          {!isSecondary && (
+            <Panel position="top-center">
+              <NodeSearchBar />
+            </Panel>
+          )}
           {/* top-right, not bottom-right, so the legend doesn't overlap the
               <MiniMap /> (also bottom-right) or the dependency/runtime
               overlay status banners (top-2 right-2, outside <ReactFlow>). */}
@@ -212,7 +238,7 @@ export function ApexFlowCanvas() {
           </Panel>
         </ReactFlow>
       </ReactFlowProvider>
-      <NodeDetailDialog />
+      {!isSecondary && <NodeDetailDialog />}
     </div>
   );
 }
