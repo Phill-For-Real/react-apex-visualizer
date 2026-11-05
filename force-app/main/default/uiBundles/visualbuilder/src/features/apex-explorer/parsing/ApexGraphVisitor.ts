@@ -24,6 +24,7 @@ import {
   type LocalVariableDeclarationContext,
   type FormalParameterContext,
   type VariableDeclaratorContext,
+  type ClassBodyDeclarationContext,
 } from '@apexdevtools/apex-parser';
 import type { GraphNode, GraphEdge, NodeKind, SourceRef } from '../model/graph';
 import type { VariableInfo } from './variableInfo';
@@ -41,6 +42,8 @@ const ASYNC_INTERFACES = new Set(['queueable', 'batchable', 'schedulable']);
 
 const MAX_LABEL_LENGTH = 80;
 
+export type Visibility = 'public' | 'private' | 'protected' | 'global';
+
 export class ApexGraphVisitor extends ApexParserBaseVisitor<void> {
   private readonly fileName: string;
   private readonly source: string;
@@ -48,6 +51,8 @@ export class ApexGraphVisitor extends ApexParserBaseVisitor<void> {
   private nextId = 0;
   // Stack of container node ids; new nodes are appended as children of the top of the stack.
   private readonly containerStack: string[] = [];
+  // Track the visibility of the current method being visited (set by visitClassBodyDeclaration).
+  private currentMethodVisibility: Visibility | null = null;
 
   constructor(source: string, fileName: string) {
     super();
@@ -150,6 +155,22 @@ export class ApexGraphVisitor extends ApexParserBaseVisitor<void> {
       }));
   }
 
+  /**
+   * Extracts the visibility modifier from a ClassBodyDeclarationContext's
+   * modifier list. Returns the first access-level modifier found
+   * ('public', 'private', 'protected', 'global'), or 'public' as a default
+   * if none is specified (Apex's implicit default).
+   */
+  private extractVisibility(ctx: ClassBodyDeclarationContext): Visibility {
+    for (const modifier of ctx.modifier_list()) {
+      if (modifier.GLOBAL()) return 'global';
+      if (modifier.PUBLIC()) return 'public';
+      if (modifier.PROTECTED()) return 'protected';
+      if (modifier.PRIVATE()) return 'private';
+    }
+    return 'public'; // Default in Apex
+  }
+
   private addNode(node: GraphNode): void {
     this.acc.nodes.push(node);
     const parentId = this.currentContainer();
@@ -203,9 +224,32 @@ export class ApexGraphVisitor extends ApexParserBaseVisitor<void> {
     this.withContainer(id, () => this.visitChildren(ctx));
   };
 
+  /**
+   * Intercepts class body declarations to extract and track the visibility
+   * modifiers before delegating to the member declaration (which may be a
+   * method, field, constructor, etc.). The visibility is stored in
+   * currentMethodVisibility so visitMethodDeclaration can access it and
+   * attach it to the method node's data.
+   */
+  visitClassBodyDeclaration = (ctx: ClassBodyDeclarationContext): void => {
+    const visibility = this.extractVisibility(ctx);
+    const prevVisibility = this.currentMethodVisibility;
+    this.currentMethodVisibility = visibility;
+    try {
+      this.visitChildren(ctx);
+    } finally {
+      this.currentMethodVisibility = prevVisibility;
+    }
+  };
+
   visitMethodDeclaration = (ctx: MethodDeclarationContext): void => {
     const name = ctx.id().getText();
     const id = this.emitContainerNode('step', `method ${name}()`, ctx);
+    // Attach the method's visibility modifier to its node data
+    const node = this.acc.nodes.find((n) => n.id === id);
+    if (node && this.currentMethodVisibility) {
+      node.data = { ...node.data, visibility: this.currentMethodVisibility };
+    }
     this.attachVariables(id, this.extractFormalParameters(ctx));
     this.withContainer(id, () => this.visitChildren(ctx));
   };

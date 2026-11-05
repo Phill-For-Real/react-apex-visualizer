@@ -17,6 +17,7 @@ import { useApexComponentLoader } from '../hooks/useApexComponentLoader';
 import { graphToFlow, type ApexFlowNode } from './graphToFlow';
 import { useElkLayout } from './useElkLayout';
 import { collapseGroups, getCollapsibleNodeIds } from './collapseGroups';
+import { sortMethodNodes } from './sortMethodNodes';
 import { ProcessNode } from './ProcessNode';
 import { StepNode } from './StepNode';
 import { DecisionNode } from './DecisionNode';
@@ -29,6 +30,7 @@ import { NodeKindLegend } from './NodeKindLegend';
 import { NodeSearchBar } from './NodeSearchBar';
 import { NodeDetailDialog } from './NodeDetailDialog';
 import { Button } from '@/components/ui/button';
+import { MethodSortControl } from './MethodSortControl';
 
 const nodeTypes: NodeTypes = {
   processNode: ProcessNode,
@@ -92,6 +94,7 @@ function CollapseToolbar() {
 export function ApexFlowCanvas() {
   const graph = useExplorerStore((state) => state.graph);
   const collapsedGroups = useExplorerStore((state) => state.collapsedGroups);
+  const methodSortMode = useExplorerStore((state) => state.methodSortMode);
   const dependencyStatus = useExplorerStore((state) => state.dependencyStatus);
   const dependencyMessage = useExplorerStore((state) => state.dependencyMessage);
   const runtimeOverlayStatus = useExplorerStore((state) => state.runtimeOverlayStatus);
@@ -107,7 +110,12 @@ export function ApexFlowCanvas() {
   // neither React Flow nor elkjs need to know collapse state exists.
   const visibleGraph = useMemo(() => collapseGroups(graph, collapsedGroups), [graph, collapsedGroups]);
 
-  const { nodes: flowNodes, edges: flowEdges } = useMemo(() => graphToFlow(visibleGraph), [visibleGraph]);
+  // Re-order method nodes according to the selected sort mode before rendering.
+  // Like collapseGroups, this is a pure transformation applied after collapse
+  // but before graphToFlow/layout, so the underlying graph is never mutated.
+  const sortedGraph = useMemo(() => sortMethodNodes(visibleGraph, methodSortMode), [visibleGraph, methodSortMode]);
+
+  const { nodes: flowNodes, edges: flowEdges } = useMemo(() => graphToFlow(sortedGraph), [sortedGraph]);
   const { nodes: laidOutNodes, isLayouting } = useElkLayout(flowNodes, flowEdges);
 
   // Phase 5 click-for-detail: clicking any node opens NodeDetailDialog.tsx
@@ -197,7 +205,10 @@ export function ApexFlowCanvas() {
               <MiniMap /> (also bottom-right) or the dependency/runtime
               overlay status banners (top-2 right-2, outside <ReactFlow>). */}
           <Panel position="top-right">
-            <NodeKindLegend />
+            <div className="flex flex-col gap-2">
+              <MethodSortControl />
+              <NodeKindLegend />
+            </div>
           </Panel>
         </ReactFlow>
       </ReactFlowProvider>

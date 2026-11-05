@@ -42,6 +42,8 @@ export interface NavigationHistoryEntry {
   type: 'Class' | 'Trigger';
 }
 
+export type MethodSortMode = 'declaration' | 'visibility' | 'alphabetical';
+
 export interface ViewSlice {
   positions: Record<string, NodePosition>;
   collapsedGroups: string[];
@@ -76,6 +78,8 @@ export interface ViewSlice {
    * load (from Browse Org or click-through navigation) pushes an entry.
    */
   navigationHistory: NavigationHistoryEntry[];
+  /** Current method sort mode for reordering method nodes in the visualization. */
+  methodSortMode: MethodSortMode;
   setPosition: (nodeId: string, position: NodePosition) => void;
   toggleGroupCollapsed: (groupId: string) => void;
   collapseAllGroups: (nodeIds: string[]) => void;
@@ -99,6 +103,7 @@ export interface ViewSlice {
    * index (inclusive).
    */
   truncateNavigationHistory: (index: number) => void;
+  setMethodSortMode: (mode: MethodSortMode) => void;
 }
 
 const MAX_RECENTLY_VIEWED = 8;
@@ -120,6 +125,7 @@ export const createViewSlice = (
   recentlyViewed: [],
   navigationStack: [],
   navigationHistory: [],
+  methodSortMode: 'declaration',
   setPosition: (nodeId, position) =>
     set((state) => ({ positions: { ...state.positions, [nodeId]: position } })),
   toggleGroupCollapsed: (groupId) =>
@@ -182,4 +188,5 @@ export const createViewSlice = (
     set((state) => ({
       navigationHistory: state.navigationHistory.slice(0, index + 1),
     })),
+  setMethodSortMode: (methodSortMode) => set(() => ({ methodSortMode })),
 });

@@ -152,4 +152,63 @@ describe('parseApexToGraph', () => {
     const opaqueNode = graph.nodes.find((n) => n.data?.opaque === true);
     expect(opaqueNode).toBeDefined();
   });
+
+  it('captures method visibility modifiers (public, private, protected, global)', () => {
+    const source = `
+      public class Foo {
+        public void publicMethod() { }
+        private void privateMethod() { }
+        protected void protectedMethod() { }
+        global void globalMethod() { }
+      }
+    `;
+    const { graph, errors } = parseApexToGraph(source, 'Foo.cls');
+
+    expect(errors).toHaveLength(0);
+    const methods = graph.nodes.filter((n) => n.kind === 'step');
+    expect(methods).toHaveLength(4);
+
+    const publicMethod = methods.find((n) => n.label.includes('publicMethod'));
+    expect(publicMethod?.data?.visibility).toBe('public');
+
+    const privateMethod = methods.find((n) => n.label.includes('privateMethod'));
+    expect(privateMethod?.data?.visibility).toBe('private');
+
+    const protectedMethod = methods.find((n) => n.label.includes('protectedMethod'));
+    expect(protectedMethod?.data?.visibility).toBe('protected');
+
+    const globalMethod = methods.find((n) => n.label.includes('globalMethod'));
+    expect(globalMethod?.data?.visibility).toBe('global');
+  });
+
+  it('defaults method visibility to public when not explicitly specified', () => {
+    const source = `
+      public class Foo {
+        void implicitlyPublicMethod() { }
+      }
+    `;
+    const { graph, errors } = parseApexToGraph(source, 'Foo.cls');
+
+    expect(errors).toHaveLength(0);
+    const methodNode = graph.nodes.find((n) => n.kind === 'step');
+    expect(methodNode?.data?.visibility).toBe('public');
+  });
+
+  it('captures visibility for static methods', () => {
+    const source = `
+      public class Foo {
+        public static void staticPublic() { }
+        private static void staticPrivate() { }
+      }
+    `;
+    const { graph, errors } = parseApexToGraph(source, 'Foo.cls');
+
+    expect(errors).toHaveLength(0);
+    const methods = graph.nodes.filter((n) => n.kind === 'step');
+    const publicStatic = methods.find((n) => n.label.includes('staticPublic'));
+    expect(publicStatic?.data?.visibility).toBe('public');
+
+    const privateStatic = methods.find((n) => n.label.includes('staticPrivate'));
+    expect(privateStatic?.data?.visibility).toBe('private');
+  });
 });
