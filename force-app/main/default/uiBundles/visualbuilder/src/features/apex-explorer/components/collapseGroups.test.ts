@@ -65,4 +65,31 @@ describe('collapseGroups', () => {
     const result = collapseGroups(graph, ['process-1']);
     expect(result.nodes).toHaveLength(1);
   });
+
+  it('hides descendants of a collapsed step node, same as loop/tryCatch', () => {
+    const graph: Graph = {
+      nodes: [
+        { id: 'process-1', kind: 'process', label: 'Foo', children: ['step-1'] },
+        { id: 'step-1', kind: 'step', label: 'myMethod()', children: ['decision-1', 'loop-1'] },
+        { id: 'decision-1', kind: 'decision', label: 'if (...)', children: ['leaf-1'] },
+        { id: 'loop-1', kind: 'loop', label: 'for (...)', children: ['leaf-2'] },
+        { id: 'leaf-1', kind: 'dataOperation', label: '[SELECT ...]', children: [] },
+        { id: 'leaf-2', kind: 'dataOperation', label: '[INSERT ...]', children: [] },
+      ],
+      edges: [
+        { id: 'e1', source: 'process-1', target: 'step-1', kind: 'control' },
+        { id: 'e2', source: 'step-1', target: 'decision-1', kind: 'control' },
+        { id: 'e3', source: 'step-1', target: 'loop-1', kind: 'control' },
+        { id: 'e4', source: 'decision-1', target: 'leaf-1', kind: 'control' },
+        { id: 'e5', source: 'loop-1', target: 'leaf-2', kind: 'control' },
+      ],
+    };
+    const result = collapseGroups(graph, ['step-1']);
+
+    expect(result.nodes.map((n) => n.id).sort()).toEqual(['process-1', 'step-1']);
+    const stepNode = result.nodes.find((n) => n.id === 'step-1');
+    expect(stepNode?.children).toEqual([]);
+    // Only the edge from process to step should remain
+    expect(result.edges).toEqual([{ id: 'e1', source: 'process-1', target: 'step-1', kind: 'control' }]);
+  });
 });
