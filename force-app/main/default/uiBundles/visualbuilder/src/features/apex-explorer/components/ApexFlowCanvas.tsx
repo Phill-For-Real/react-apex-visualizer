@@ -10,10 +10,11 @@ import {
   type NodeTypes,
 } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
+import { ChevronDown, ChevronUp } from 'lucide-react';
 import { useExplorerStore } from '../store/explorerStore';
 import { graphToFlow, type ApexFlowNode } from './graphToFlow';
 import { useElkLayout } from './useElkLayout';
-import { collapseGroups } from './collapseGroups';
+import { collapseGroups, getCollapsibleNodeIds } from './collapseGroups';
 import { ProcessNode } from './ProcessNode';
 import { StepNode } from './StepNode';
 import { DecisionNode } from './DecisionNode';
@@ -25,6 +26,7 @@ import { GenericGroupNode } from './GenericGroupNode';
 import { NodeKindLegend } from './NodeKindLegend';
 import { NodeSearchBar } from './NodeSearchBar';
 import { NodeDetailDialog } from './NodeDetailDialog';
+import { Button } from '@/components/ui/button';
 
 const nodeTypes: NodeTypes = {
   processNode: ProcessNode,
@@ -36,6 +38,49 @@ const nodeTypes: NodeTypes = {
   tryCatchGroupNode: TryCatchGroupNode,
   groupNode: GenericGroupNode,
 };
+
+/**
+ * Toolbar for bulk collapse/expand operations on all container nodes.
+ * Displayed inside a ReactFlow Panel to follow the same overlay pattern
+ * as NodeSearchBar and NodeKindLegend.
+ */
+function CollapseToolbar() {
+  const graph = useExplorerStore((state) => state.graph);
+  const collapseAllGroups = useExplorerStore((state) => state.collapseAllGroups);
+  const expandAllGroups = useExplorerStore((state) => state.expandAllGroups);
+
+  const collapsibleIds = useMemo(() => getCollapsibleNodeIds(graph), [graph]);
+  const hasCollapsible = collapsibleIds.length > 0;
+
+  return (
+    <div className="flex gap-2 rounded bg-white/95 px-2 py-1.5 shadow">
+      <Button
+        variant="outline"
+        size="sm"
+        onClick={() => collapseAllGroups(collapsibleIds)}
+        disabled={!hasCollapsible}
+        title={hasCollapsible ? 'Collapse all groups' : 'No groups to collapse'}
+        aria-label="Collapse all groups"
+        className="gap-1 text-xs"
+      >
+        <ChevronUp className="h-3 w-3" />
+        Collapse all
+      </Button>
+      <Button
+        variant="outline"
+        size="sm"
+        onClick={() => expandAllGroups()}
+        disabled={!hasCollapsible}
+        title={hasCollapsible ? 'Expand all groups' : 'No groups to expand'}
+        aria-label="Expand all groups"
+        className="gap-1 text-xs"
+      >
+        <ChevronDown className="h-3 w-3" />
+        Expand all
+      </Button>
+    </div>
+  );
+}
 
 /**
  * Apex-agnostic React Flow canvas: renders whatever Graph is in the model
@@ -118,6 +163,9 @@ export function ApexFlowCanvas() {
           <Background />
           <Controls />
           <MiniMap />
+          <Panel position="top-left">
+            <CollapseToolbar />
+          </Panel>
           <Panel position="top-center">
             <NodeSearchBar />
           </Panel>

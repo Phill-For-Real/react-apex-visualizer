@@ -1,4 +1,23 @@
-import type { Graph, GraphNode } from '../model/graph';
+import type { Graph, GraphNode, NodeKind } from '../model/graph';
+
+/**
+ * Node kinds that can be collapsed/expanded. Only container nodes that have
+ * children (loop, tryCatch, group) are collapsible.
+ */
+const COLLAPSIBLE_NODE_KINDS: readonly NodeKind[] = ['loop', 'tryCatch', 'group'];
+
+/**
+ * Identifies which nodes in a graph are collapsible containers (loop, tryCatch, group).
+ * Returns an array of node ids that have the collapsible kinds and have children.
+ */
+export function getCollapsibleNodeIds(graph: Graph): string[] {
+  return graph.nodes
+    .filter(
+      (node): node is GraphNode & { children: string[] } =>
+        COLLAPSIBLE_NODE_KINDS.includes(node.kind) && (node.children?.length ?? 0) > 0,
+    )
+    .map((node) => node.id);
+}
 
 /**
  * Filters a Graph down to hide the descendants of any node whose id is in

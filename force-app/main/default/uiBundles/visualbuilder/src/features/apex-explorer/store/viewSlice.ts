@@ -42,6 +42,8 @@ export interface ViewSlice {
   searchQuery: string;
   setPosition: (nodeId: string, position: NodePosition) => void;
   toggleGroupCollapsed: (groupId: string) => void;
+  collapseAllGroups: (nodeIds: string[]) => void;
+  expandAllGroups: () => void;
   setDependencyStatus: (status: DependencyFetchStatus, message?: string | null) => void;
   setActiveTraceId: (traceId: string | null) => void;
   setRuntimeOverlayStatus: (status: RuntimeOverlayStatus, message?: string | null) => void;
@@ -70,6 +72,14 @@ export const createViewSlice = (
       collapsedGroups: state.collapsedGroups.includes(groupId)
         ? state.collapsedGroups.filter((id) => id !== groupId)
         : [...state.collapsedGroups, groupId],
+    })),
+  collapseAllGroups: (nodeIds) =>
+    set(() => ({
+      collapsedGroups: nodeIds,
+    })),
+  expandAllGroups: () =>
+    set(() => ({
+      collapsedGroups: [],
     })),
   setDependencyStatus: (dependencyStatus, dependencyMessage = null) =>
     set(() => ({ dependencyStatus, dependencyMessage })),
