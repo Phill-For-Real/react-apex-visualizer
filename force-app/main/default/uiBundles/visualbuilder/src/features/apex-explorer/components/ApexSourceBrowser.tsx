@@ -10,6 +10,15 @@ import { Alert, AlertTitle, AlertDescription } from '@/components/ui/alert';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { AlertCircle, Loader2 } from 'lucide-react';
 import {
+  Pagination,
+  PaginationContent,
+  PaginationEllipsis,
+  PaginationItem,
+  PaginationLink,
+  PaginationNext,
+  PaginationPrevious,
+} from '@/components/ui/pagination';
+import {
   listApexClasses,
   listApexTriggers,
   searchByName,
@@ -18,11 +27,15 @@ import {
 import { useApexComponentLoader } from '../hooks/useApexComponentLoader';
 import { RecentlyViewedList } from './RecentlyViewedList';
 
+const ITEMS_PER_PAGE = 25;
+
 export function ApexSourceBrowser() {
   const [classes, setClasses] = useState<ApexSourceItem[]>([]);
   const [triggers, setTriggers] = useState<ApexSourceItem[]>([]);
   const [classSearch, setClassSearch] = useState('');
   const [triggerSearch, setTriggerSearch] = useState('');
+  const [classPage, setClassPage] = useState(1);
+  const [triggerPage, setTriggerPage] = useState(1);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [selectedTab, setSelectedTab] = useState('classes');
@@ -64,6 +77,111 @@ export function ApexSourceBrowser() {
   const filteredClasses = searchByName(classes, classSearch);
   const filteredTriggers = searchByName(triggers, triggerSearch);
   const isBusy = loading || componentLoading;
+
+  // Reset to page 1 when search changes
+  useEffect(() => {
+    setClassPage(1);
+  }, [classSearch]);
+
+  useEffect(() => {
+    setTriggerPage(1);
+  }, [triggerSearch]);
+
+  // Paginate filtered results
+  const classTotalPages = Math.ceil(filteredClasses.length / ITEMS_PER_PAGE);
+  const triggerTotalPages = Math.ceil(filteredTriggers.length / ITEMS_PER_PAGE);
+
+  const classStartIndex = (classPage - 1) * ITEMS_PER_PAGE;
+  const classEndIndex = classStartIndex + ITEMS_PER_PAGE;
+  const paginatedClasses = filteredClasses.slice(classStartIndex, classEndIndex);
+
+  const triggerStartIndex = (triggerPage - 1) * ITEMS_PER_PAGE;
+  const triggerEndIndex = triggerStartIndex + ITEMS_PER_PAGE;
+  const paginatedTriggers = filteredTriggers.slice(triggerStartIndex, triggerEndIndex);
+
+  // Helper to render pagination controls
+  const renderPagination = (
+    currentPage: number,
+    totalPages: number,
+    onPageChange: (page: number) => void
+  ) => {
+    if (totalPages <= 1) return null;
+
+    const pages: (number | string)[] = [];
+    const maxVisible = 5;
+    const halfVisible = Math.floor(maxVisible / 2);
+
+    if (totalPages <= maxVisible) {
+      for (let i = 1; i <= totalPages; i++) {
+        pages.push(i);
+      }
+    } else {
+      pages.push(1);
+
+      if (currentPage > halfVisible + 1) {
+        pages.push('...');
+      }
+
+      const startPage = Math.max(2, currentPage - halfVisible);
+      const endPage = Math.min(totalPages - 1, currentPage + halfVisible);
+
+      for (let i = startPage; i <= endPage; i++) {
+        pages.push(i);
+      }
+
+      if (currentPage < totalPages - halfVisible - 1) {
+        pages.push('...');
+      }
+
+      pages.push(totalPages);
+    }
+
+    return (
+      <Pagination className="mt-4">
+        <PaginationContent>
+          <PaginationItem>
+            <PaginationPrevious
+              onClick={() => {
+                if (currentPage > 1) {
+                  onPageChange(currentPage - 1);
+                }
+              }}
+              className={currentPage === 1 ? 'pointer-events-none opacity-50' : 'cursor-pointer'}
+            />
+          </PaginationItem>
+
+          {pages.map((page, index) => (
+            <PaginationItem key={index}>
+              {page === '...' ? (
+                <PaginationEllipsis />
+              ) : (
+                <PaginationLink
+                  onClick={() => {
+                    onPageChange(page as number);
+                  }}
+                  isActive={currentPage === page}
+                  className="cursor-pointer"
+                >
+                  {page}
+                </PaginationLink>
+              )}
+            </PaginationItem>
+          ))}
+
+          <PaginationItem>
+            <PaginationNext
+              onClick={() => {
+                if (currentPage < totalPages) {
+                  onPageChange(currentPage + 1);
+                }
+              }}
+              className={currentPage === totalPages ? 'pointer-events-none opacity-50' : 'cursor-pointer'}
+            />
+          </PaginationItem>
+        </PaginationContent>
+      </Pagination>
+    );
+  };
 
   return (
     <Card className="w-full">
@@ -112,23 +230,26 @@ export function ApexSourceBrowser() {
                   {classes.length === 0 ? 'No classes found in org' : 'No matching classes'}
                 </div>
               ) : (
-                <div className="max-h-96 overflow-y-auto border rounded-md">
-                  <div className="space-y-1">
-                    {filteredClasses.map((classItem) => (
-                      <button
-                        key={classItem.id}
-                        onClick={() => handleSelectClass(classItem)}
-                        className="w-full text-left px-3 py-2 hover:bg-blue-50 flex items-center justify-between"
-                        disabled={isBusy}
-                      >
-                        <span className="font-mono text-sm">{classItem.name}</span>
-                        <span className="text-xs text-gray-500 hidden sm:inline">
-                          {classItem.id.substring(0, 8)}...
-                        </span>
-                      </button>
-                    ))}
+                <>
+                  <div className="max-h-96 overflow-y-auto border rounded-md">
+                    <div className="space-y-1">
+                      {paginatedClasses.map((classItem) => (
+                        <button
+                          key={classItem.id}
+                          onClick={() => handleSelectClass(classItem)}
+                          className="w-full text-left px-3 py-2 hover:bg-blue-50 flex items-center justify-between"
+                          disabled={isBusy}
+                        >
+                          <span className="font-mono text-sm">{classItem.name}</span>
+                          <span className="text-xs text-gray-500 hidden sm:inline">
+                            {classItem.id.substring(0, 8)}...
+                          </span>
+                        </button>
+                      ))}
+                    </div>
                   </div>
-                </div>
+                  {renderPagination(classPage, classTotalPages, setClassPage)}
+                </>
               )}
               <Button
                 variant="outline"
@@ -152,23 +273,26 @@ export function ApexSourceBrowser() {
                   {triggers.length === 0 ? 'No triggers found in org' : 'No matching triggers'}
                 </div>
               ) : (
-                <div className="max-h-96 overflow-y-auto border rounded-md">
-                  <div className="space-y-1">
-                    {filteredTriggers.map((triggerItem) => (
-                      <button
-                        key={triggerItem.id}
-                        onClick={() => handleSelectTrigger(triggerItem)}
-                        className="w-full text-left px-3 py-2 hover:bg-blue-50 flex items-center justify-between"
-                        disabled={isBusy}
-                      >
-                        <span className="font-mono text-sm">{triggerItem.name}</span>
-                        <span className="text-xs text-gray-500 hidden sm:inline">
-                          {triggerItem.id.substring(0, 8)}...
-                        </span>
-                      </button>
-                    ))}
+                <>
+                  <div className="max-h-96 overflow-y-auto border rounded-md">
+                    <div className="space-y-1">
+                      {paginatedTriggers.map((triggerItem) => (
+                        <button
+                          key={triggerItem.id}
+                          onClick={() => handleSelectTrigger(triggerItem)}
+                          className="w-full text-left px-3 py-2 hover:bg-blue-50 flex items-center justify-between"
+                          disabled={isBusy}
+                        >
+                          <span className="font-mono text-sm">{triggerItem.name}</span>
+                          <span className="text-xs text-gray-500 hidden sm:inline">
+                            {triggerItem.id.substring(0, 8)}...
+                          </span>
+                        </button>
+                      ))}
+                    </div>
                   </div>
-                </div>
+                  {renderPagination(triggerPage, triggerTotalPages, setTriggerPage)}
+                </>
               )}
               <Button
                 variant="outline"
