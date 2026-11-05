@@ -1,4 +1,26 @@
-import type { Graph, GraphNode } from '../model/graph';
+import type { Graph, GraphNode, NodeKind } from '../model/graph';
+
+/**
+ * Node kinds that can be collapsed/expanded. Container nodes (loop,
+ * tryCatch, group) plus method nodes (step) - every kind that renders its
+ * own GroupCollapseToggle chevron (see LoopGroupNode/TryCatchGroupNode/
+ * GenericGroupNode/StepNode) must be listed here too, so "Collapse all"
+ * actually collapses everything the individual per-node toggles can.
+ */
+const COLLAPSIBLE_NODE_KINDS: readonly NodeKind[] = ['loop', 'tryCatch', 'group', 'step'];
+
+/**
+ * Identifies which nodes in a graph are collapsible containers (loop, tryCatch, group, step).
+ * Returns an array of node ids that have the collapsible kinds and have children.
+ */
+export function getCollapsibleNodeIds(graph: Graph): string[] {
+  return graph.nodes
+    .filter(
+      (node): node is GraphNode & { children: string[] } =>
+        COLLAPSIBLE_NODE_KINDS.includes(node.kind) && (node.children?.length ?? 0) > 0,
+    )
+    .map((node) => node.id);
+}
 
 /**
  * Filters a Graph down to hide the descendants of any node whose id is in

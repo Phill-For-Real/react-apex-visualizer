@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { collapseGroups } from './collapseGroups';
+import { collapseGroups, getCollapsibleNodeIds } from './collapseGroups';
 import type { Graph } from '../model/graph';
 
 function sampleGraph(): Graph {
@@ -91,5 +91,74 @@ describe('collapseGroups', () => {
     expect(stepNode?.children).toEqual([]);
     // Only the edge from process to step should remain
     expect(result.edges).toEqual([{ id: 'e1', source: 'process-1', target: 'step-1', kind: 'control' }]);
+  });
+});
+
+describe('getCollapsibleNodeIds', () => {
+  it('identifies collapsible nodes (loop, tryCatch, group) with children', () => {
+    const graph: Graph = {
+      nodes: [
+        { id: 'loop-1', kind: 'loop', label: 'for', children: ['step-1'] },
+        { id: 'tryCatch-1', kind: 'tryCatch', label: 'try/catch', children: ['step-2'] },
+        { id: 'group-1', kind: 'group', label: 'group', children: ['step-3'] },
+        { id: 'step-1', kind: 'step', label: 'step', children: [] },
+        { id: 'step-2', kind: 'step', label: 'step', children: [] },
+        { id: 'step-3', kind: 'step', label: 'step', children: [] },
+      ],
+      edges: [],
+    };
+    const result = getCollapsibleNodeIds(graph);
+    expect(result.sort()).toEqual(['group-1', 'loop-1', 'tryCatch-1']);
+  });
+
+  it('also identifies step (method) nodes with children, since they have their own collapse toggle too', () => {
+    const graph: Graph = {
+      nodes: [
+        { id: 'step-1', kind: 'step', label: 'method foo()', children: ['soql-1'] },
+        { id: 'soql-1', kind: 'dataOperation', label: 'SOQL', children: [] },
+      ],
+      edges: [],
+    };
+    const result = getCollapsibleNodeIds(graph);
+    expect(result).toEqual(['step-1']);
+  });
+
+  it('excludes non-container nodes', () => {
+    const graph: Graph = {
+      nodes: [
+        { id: 'process-1', kind: 'process', label: 'Foo', children: [] },
+        { id: 'step-1', kind: 'step', label: 'bar', children: [] },
+        { id: 'decision-1', kind: 'decision', label: 'if', children: [] },
+        { id: 'loop-1', kind: 'loop', label: 'for', children: ['step-1'] },
+      ],
+      edges: [],
+    };
+    const result = getCollapsibleNodeIds(graph);
+    expect(result).toEqual(['loop-1']);
+  });
+
+  it('excludes container nodes with no children', () => {
+    const graph: Graph = {
+      nodes: [
+        { id: 'loop-1', kind: 'loop', label: 'for', children: [] },
+        { id: 'tryCatch-1', kind: 'tryCatch', label: 'try/catch', children: [] },
+        { id: 'group-1', kind: 'group', label: 'group' },
+      ],
+      edges: [],
+    };
+    const result = getCollapsibleNodeIds(graph);
+    expect(result).toEqual([]);
+  });
+
+  it('returns empty array when no collapsible nodes exist', () => {
+    const graph: Graph = {
+      nodes: [
+        { id: 'process-1', kind: 'process', label: 'Foo', children: [] },
+        { id: 'step-1', kind: 'step', label: 'bar', children: [] },
+      ],
+      edges: [],
+    };
+    const result = getCollapsibleNodeIds(graph);
+    expect(result).toEqual([]);
   });
 });
