@@ -26,6 +26,12 @@ export interface RecentlyViewedComponent {
   type: 'Class' | 'Trigger';
 }
 
+export interface NavigationStackEntry {
+  id: string;
+  name: string;
+  type: 'Class' | 'Trigger';
+}
+
 export interface ViewSlice {
   positions: Record<string, NodePosition>;
   collapsedGroups: string[];
@@ -48,6 +54,13 @@ export interface ViewSlice {
   searchQuery: string;
   /** In-memory list of recently viewed classes/triggers - session-only, resets on page reload. */
   recentlyViewed: RecentlyViewedComponent[];
+  /**
+   * Navigation history stack for cross-component drill-down. Stores the
+   * identity of previously-viewed components so they can be re-loaded when
+   * the Back button is clicked. Stores just { id, name, type } and re-fetches
+   * via the normal load pipeline, avoiding Graph caching duplication.
+   */
+  navigationStack: NavigationStackEntry[];
   setPosition: (nodeId: string, position: NodePosition) => void;
   toggleGroupCollapsed: (groupId: string) => void;
   collapseAllGroups: (nodeIds: string[]) => void;
@@ -58,6 +71,8 @@ export interface ViewSlice {
   setSelectedNodeId: (nodeId: string | null) => void;
   setSearchQuery: (query: string) => void;
   addToRecentlyViewed: (component: RecentlyViewedComponent) => void;
+  pushToNavigationStack: (entry: NavigationStackEntry) => void;
+  popFromNavigationStack: () => NavigationStackEntry | undefined;
 }
 
 const MAX_RECENTLY_VIEWED = 8;
@@ -77,6 +92,7 @@ export const createViewSlice = (
   selectedNodeId: null,
   searchQuery: '',
   recentlyViewed: [],
+  navigationStack: [],
   setPosition: (nodeId, position) =>
     set((state) => ({ positions: { ...state.positions, [nodeId]: position } })),
   toggleGroupCollapsed: (groupId) =>
@@ -109,4 +125,21 @@ export const createViewSlice = (
       // Cap the list at MAX_RECENTLY_VIEWED
       return { recentlyViewed: updated.slice(0, MAX_RECENTLY_VIEWED) };
     }),
+  pushToNavigationStack: (entry) =>
+    set((state) => ({
+      navigationStack: [...state.navigationStack, entry],
+    })),
+  popFromNavigationStack: () => {
+    let poppedEntry: NavigationStackEntry | undefined;
+    set((state) => {
+      if (state.navigationStack.length > 0) {
+        poppedEntry = state.navigationStack[state.navigationStack.length - 1];
+        return {
+          navigationStack: state.navigationStack.slice(0, -1),
+        };
+      }
+      return {};
+    });
+    return poppedEntry;
+  },
 });

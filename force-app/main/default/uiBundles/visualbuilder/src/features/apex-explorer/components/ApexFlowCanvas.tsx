@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import { ArrowLeft } from 'lucide-react';
 import {
   Background,
   Controls,
@@ -12,6 +13,7 @@ import {
 import '@xyflow/react/dist/style.css';
 import { ChevronDown, ChevronUp } from 'lucide-react';
 import { useExplorerStore } from '../store/explorerStore';
+import { useApexComponentLoader } from '../hooks/useApexComponentLoader';
 import { graphToFlow, type ApexFlowNode } from './graphToFlow';
 import { useElkLayout } from './useElkLayout';
 import { collapseGroups, getCollapsibleNodeIds } from './collapseGroups';
@@ -95,6 +97,9 @@ export function ApexFlowCanvas() {
   const runtimeOverlayStatus = useExplorerStore((state) => state.runtimeOverlayStatus);
   const runtimeOverlayMessage = useExplorerStore((state) => state.runtimeOverlayMessage);
   const setSelectedNodeId = useExplorerStore((state) => state.setSelectedNodeId);
+  const navigationStack = useExplorerStore((state) => state.navigationStack);
+  const popFromNavigationStack = useExplorerStore((state) => state.popFromNavigationStack);
+  const { loadComponent } = useApexComponentLoader();
 
   // Phase 5: hide the descendants of any collapsed loop/tryCatch/group
   // container (see collapseGroups.ts) before the graph is handed to
@@ -115,14 +120,33 @@ export function ApexFlowCanvas() {
     setSelectedNodeId(node.id);
   };
 
+  const handleBackClick = () => {
+    const previousComponent = popFromNavigationStack();
+    if (previousComponent) {
+      void loadComponent(previousComponent);
+    }
+  };
+
   if (graph.nodes.length === 0) {
     return null;
   }
 
   return (
     <div className="relative h-[70vh] w-full rounded-lg border border-gray-200">
+      {navigationStack.length > 0 && (
+        <Button
+          onClick={handleBackClick}
+          variant="outline"
+          size="sm"
+          className="absolute left-2 top-2 z-10 gap-2"
+          title="Go back to previous component"
+        >
+          <ArrowLeft className="h-4 w-4" />
+          Back
+        </Button>
+      )}
       {isLayouting && (
-        <div className="absolute top-2 left-2 z-10 rounded bg-white/90 px-2 py-1 text-xs text-gray-500 shadow">
+        <div className="absolute top-2 left-14 z-10 rounded bg-white/90 px-2 py-1 text-xs text-gray-500 shadow">
           Laying out…
         </div>
       )}
