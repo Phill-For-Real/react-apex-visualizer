@@ -3,6 +3,7 @@ import { createViewSlice, type RecentlyViewedComponent, type ViewSlice } from '.
 import { useExplorerStore } from './explorerStore';
 import type { NavigationStackEntry } from './viewSlice';
 
+
 describe('viewSlice', () => {
   /**
    * Test helper that properly tracks state updates through the Zustand set callback.
@@ -258,5 +259,93 @@ describe('viewSlice - navigation stack', () => {
     expect(second).toEqual(entry2);
     expect(third).toEqual(entry1);
     expect(useExplorerStore.getState().navigationStack).toEqual([]);
+  });
+});
+
+describe('viewSlice - navigation history', () => {
+  it('initializes with an empty navigation history', () => {
+    useExplorerStore.setState({ navigationHistory: [] });
+    const state = useExplorerStore.getState();
+    expect(state.navigationHistory).toEqual([]);
+  });
+
+  it('pushes a navigation history entry', () => {
+    useExplorerStore.setState({ navigationHistory: [] });
+    const { pushNavigationHistory } = useExplorerStore.getState();
+
+    pushNavigationHistory({ id: '001', name: 'TestClass', type: 'Class' });
+
+    const state = useExplorerStore.getState();
+    expect(state.navigationHistory).toEqual([{ id: '001', name: 'TestClass', type: 'Class' }]);
+  });
+
+  it('deduplicates consecutive identical entries', () => {
+    useExplorerStore.setState({
+      navigationHistory: [{ id: '001', name: 'TestClass', type: 'Class' }],
+    });
+
+    const { pushNavigationHistory } = useExplorerStore.getState();
+
+    // Try to push the same entry again
+    pushNavigationHistory({ id: '001', name: 'TestClass', type: 'Class' });
+
+    // Should not duplicate
+    const state = useExplorerStore.getState();
+    expect(state.navigationHistory).toEqual([{ id: '001', name: 'TestClass', type: 'Class' }]);
+  });
+
+  it('allows different entries in sequence', () => {
+    useExplorerStore.setState({
+      navigationHistory: [{ id: '001', name: 'TestClass', type: 'Class' }],
+    });
+
+    const { pushNavigationHistory } = useExplorerStore.getState();
+
+    // Push a different entry
+    pushNavigationHistory({ id: '002', name: 'AnotherClass', type: 'Class' });
+
+    const state = useExplorerStore.getState();
+    expect(state.navigationHistory).toEqual([
+      { id: '001', name: 'TestClass', type: 'Class' },
+      { id: '002', name: 'AnotherClass', type: 'Class' },
+    ]);
+  });
+
+  it('truncates navigation history to a specified index', () => {
+    useExplorerStore.setState({
+      navigationHistory: [
+        { id: '001', name: 'First', type: 'Class' },
+        { id: '002', name: 'Second', type: 'Class' },
+        { id: '003', name: 'Third', type: 'Trigger' },
+        { id: '004', name: 'Fourth', type: 'Class' },
+      ],
+    });
+
+    const { truncateNavigationHistory } = useExplorerStore.getState();
+
+    // Truncate to index 1 (inclusive)
+    truncateNavigationHistory(1);
+
+    const state = useExplorerStore.getState();
+    expect(state.navigationHistory).toEqual([
+      { id: '001', name: 'First', type: 'Class' },
+      { id: '002', name: 'Second', type: 'Class' },
+    ]);
+  });
+
+  it('truncates to index 0 (keeping only first entry)', () => {
+    useExplorerStore.setState({
+      navigationHistory: [
+        { id: '001', name: 'First', type: 'Class' },
+        { id: '002', name: 'Second', type: 'Class' },
+      ],
+    });
+
+    const { truncateNavigationHistory } = useExplorerStore.getState();
+
+    truncateNavigationHistory(0);
+
+    const state = useExplorerStore.getState();
+    expect(state.navigationHistory).toEqual([{ id: '001', name: 'First', type: 'Class' }]);
   });
 });

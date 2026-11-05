@@ -48,6 +48,7 @@ export function useApexComponentLoader(): UseApexComponentLoaderResult {
   const setDependencyStatus = useExplorerStore((state) => state.setDependencyStatus);
   const addToRecentlyViewed = useExplorerStore((state) => state.addToRecentlyViewed);
   const pushToNavigationStack = useExplorerStore((state) => state.pushToNavigationStack);
+  const pushNavigationHistory = useExplorerStore((state) => state.pushNavigationHistory);
 
   const loadComponent = useCallback(
     async (component: LoadableComponent) => {
@@ -93,6 +94,9 @@ export function useApexComponentLoader(): UseApexComponentLoaderResult {
           type: component.type,
         });
 
+        // Record this successful load in the navigation history for the breadcrumb trail
+        pushNavigationHistory({ id: component.id, name: component.name, type: component.type });
+
         // Dependency fetch is best-effort and must never block or crash the
         // already-rendered Phase 1 diagram - MetadataComponentDependency is
         // Beta and can be unavailable in a given org/release.
@@ -125,6 +129,7 @@ export function useApexComponentLoader(): UseApexComponentLoaderResult {
       setDependencyStatus,
       addToRecentlyViewed,
       pushToNavigationStack,
+      pushNavigationHistory,
     ]
   );
 
