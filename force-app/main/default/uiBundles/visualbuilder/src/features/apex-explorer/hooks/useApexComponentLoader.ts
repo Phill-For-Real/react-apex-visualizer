@@ -41,6 +41,7 @@ export function useApexComponentLoader(): UseApexComponentLoaderResult {
   const setParseErrors = useExplorerStore((state) => state.setParseErrors);
   const setSourceText = useExplorerStore((state) => state.setSourceText);
   const setDependencyStatus = useExplorerStore((state) => state.setDependencyStatus);
+  const addToRecentlyViewed = useExplorerStore((state) => state.addToRecentlyViewed);
 
   const loadComponent = useCallback(
     async (component: LoadableComponent) => {
@@ -64,6 +65,13 @@ export function useApexComponentLoader(): UseApexComponentLoaderResult {
         setGraph(graph);
         setParseErrors(errors);
         setSourceText(record.body);
+
+        // Add to recently viewed list (only for org-browsed components, not pasted/uploaded)
+        addToRecentlyViewed({
+          id: component.id,
+          name: component.name,
+          type: component.type,
+        });
 
         // Dependency fetch is best-effort and must never block or crash the
         // already-rendered Phase 1 diagram - MetadataComponentDependency is
@@ -90,7 +98,7 @@ export function useApexComponentLoader(): UseApexComponentLoaderResult {
         setLoading(false);
       }
     },
-    [setGraph, setParseErrors, setSourceText, setDependencyStatus]
+    [setGraph, setParseErrors, setSourceText, setDependencyStatus, addToRecentlyViewed]
   );
 
   return { loadComponent, loading, error };

@@ -20,6 +20,12 @@ export type DependencyFetchStatus = 'idle' | 'loading' | 'loaded' | 'unavailable
  */
 export type RuntimeOverlayStatus = 'idle' | 'loading' | 'loaded' | 'unavailable';
 
+export interface RecentlyViewedComponent {
+  id: string;
+  name: string;
+  type: 'Class' | 'Trigger';
+}
+
 export interface ViewSlice {
   positions: Record<string, NodePosition>;
   collapsedGroups: string[];
@@ -40,6 +46,8 @@ export interface ViewSlice {
   selectedNodeId: string | null;
   /** Current text in the Phase 5 find-by-name search bar - view-only, like selectedNodeId above. */
   searchQuery: string;
+  /** In-memory list of recently viewed classes/triggers - session-only, resets on page reload. */
+  recentlyViewed: RecentlyViewedComponent[];
   setPosition: (nodeId: string, position: NodePosition) => void;
   toggleGroupCollapsed: (groupId: string) => void;
   collapseAllGroups: (nodeIds: string[]) => void;
@@ -49,7 +57,10 @@ export interface ViewSlice {
   setRuntimeOverlayStatus: (status: RuntimeOverlayStatus, message?: string | null) => void;
   setSelectedNodeId: (nodeId: string | null) => void;
   setSearchQuery: (query: string) => void;
+  addToRecentlyViewed: (component: RecentlyViewedComponent) => void;
 }
+
+const MAX_RECENTLY_VIEWED = 8;
 
 export const createViewSlice = (
   set: (fn: (state: ViewSlice) => Partial<ViewSlice>) => void
@@ -65,6 +76,7 @@ export const createViewSlice = (
   runtimeOverlayMessage: null,
   selectedNodeId: null,
   searchQuery: '',
+  recentlyViewed: [],
   setPosition: (nodeId, position) =>
     set((state) => ({ positions: { ...state.positions, [nodeId]: position } })),
   toggleGroupCollapsed: (groupId) =>
@@ -88,4 +100,13 @@ export const createViewSlice = (
     set(() => ({ runtimeOverlayStatus, runtimeOverlayMessage })),
   setSelectedNodeId: (selectedNodeId) => set(() => ({ selectedNodeId })),
   setSearchQuery: (searchQuery) => set(() => ({ searchQuery })),
+  addToRecentlyViewed: (component) =>
+    set((state) => {
+      // Remove any existing entry with the same id (to avoid duplicates)
+      const filtered = state.recentlyViewed.filter((item) => item.id !== component.id);
+      // Add the component to the front of the list
+      const updated = [component, ...filtered];
+      // Cap the list at MAX_RECENTLY_VIEWED
+      return { recentlyViewed: updated.slice(0, MAX_RECENTLY_VIEWED) };
+    }),
 });

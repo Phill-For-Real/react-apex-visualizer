@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createViewSlice, type ViewSlice } from './viewSlice';
+import { createViewSlice, type RecentlyViewedComponent, type ViewSlice } from './viewSlice';
 
 describe('viewSlice', () => {
   /**
@@ -103,6 +103,93 @@ describe('viewSlice', () => {
       state.toggleGroupCollapsed('loop-1');
       expect(state.collapsedGroups).not.toContain('loop-1');
       expect(state.collapsedGroups).toContain('tryCatch-1');
+    });
+  });
+
+  describe('addToRecentlyViewed', () => {
+    it('adds a component to the front of the recently viewed list', () => {
+      const state = createTestSlice();
+
+      const component: RecentlyViewedComponent = {
+        id: '01p000000000001',
+        name: 'AccountHandler',
+        type: 'Class',
+      };
+
+      state.addToRecentlyViewed(component);
+      expect(state.recentlyViewed).toEqual([component]);
+    });
+
+    it('removes duplicate entries and moves them to the front', () => {
+      const state = createTestSlice();
+      state.addToRecentlyViewed({ id: '01p000000000002', name: 'OrderHandler', type: 'Class' });
+      state.addToRecentlyViewed({ id: '01p000000000001', name: 'AccountHandler', type: 'Class' });
+      state.addToRecentlyViewed({ id: '01p000000000003', name: 'InvoiceTrigger', type: 'Trigger' });
+
+      const component: RecentlyViewedComponent = {
+        id: '01p000000000001',
+        name: 'AccountHandler',
+        type: 'Class',
+      };
+
+      state.addToRecentlyViewed(component);
+      expect(state.recentlyViewed).toEqual([
+        { id: '01p000000000001', name: 'AccountHandler', type: 'Class' },
+        { id: '01p000000000003', name: 'InvoiceTrigger', type: 'Trigger' },
+        { id: '01p000000000002', name: 'OrderHandler', type: 'Class' },
+      ]);
+    });
+
+    it('caps the list at MAX_RECENTLY_VIEWED (8)', () => {
+      const state = createTestSlice();
+
+      const initialList: RecentlyViewedComponent[] = Array.from({ length: 8 }, (_, i) => ({
+        id: `01p${String(i).padStart(15, '0')}`,
+        name: `Component${i}`,
+        type: i % 2 === 0 ? 'Class' : 'Trigger',
+      }));
+
+      for (const entry of initialList.slice().reverse()) {
+        state.addToRecentlyViewed(entry);
+      }
+
+      const newComponent: RecentlyViewedComponent = {
+        id: '01p000000000099',
+        name: 'NewComponent',
+        type: 'Class',
+      };
+
+      state.addToRecentlyViewed(newComponent);
+      expect(state.recentlyViewed.length).toBe(8);
+      expect(state.recentlyViewed[0]).toEqual(newComponent);
+    });
+
+    it('handles empty initial list', () => {
+      const state = createTestSlice();
+
+      const component: RecentlyViewedComponent = {
+        id: '01p000000000001',
+        name: 'AccountHandler',
+        type: 'Class',
+      };
+
+      state.addToRecentlyViewed(component);
+      expect(state.recentlyViewed).toEqual([component]);
+    });
+
+    it('preserves the type when re-adding a component', () => {
+      const state = createTestSlice();
+      state.addToRecentlyViewed({ id: '01p000000000001', name: 'MyTrigger', type: 'Trigger' });
+
+      const sameComponent: RecentlyViewedComponent = {
+        id: '01p000000000001',
+        name: 'MyTrigger',
+        type: 'Trigger',
+      };
+
+      state.addToRecentlyViewed(sameComponent);
+      expect(state.recentlyViewed).toEqual([sameComponent]);
+      expect(state.recentlyViewed[0].type).toBe('Trigger');
     });
   });
 });
