@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createViewSlice, type RecentlyViewedComponent, type ViewSlice } from './viewSlice';
+import { useExplorerStore } from './explorerStore';
+import type { NavigationStackEntry } from './viewSlice';
 
 describe('viewSlice', () => {
   /**
@@ -191,5 +193,70 @@ describe('viewSlice', () => {
       expect(state.recentlyViewed).toEqual([sameComponent]);
       expect(state.recentlyViewed[0].type).toBe('Trigger');
     });
+  });
+});
+
+describe('viewSlice - navigation stack', () => {
+  it('starts with an empty navigation stack', () => {
+    useExplorerStore.setState({ navigationStack: [] });
+    expect(useExplorerStore.getState().navigationStack).toEqual([]);
+  });
+
+  it('pushes entries onto the navigation stack', () => {
+    useExplorerStore.setState({ navigationStack: [] });
+    const entry: NavigationStackEntry = { id: '123', name: 'TestClass', type: 'Class' };
+
+    useExplorerStore.getState().pushToNavigationStack(entry);
+
+    expect(useExplorerStore.getState().navigationStack).toEqual([entry]);
+  });
+
+  it('pushes multiple entries onto the stack in order', () => {
+    useExplorerStore.setState({ navigationStack: [] });
+    const entry1: NavigationStackEntry = { id: '123', name: 'ClassA', type: 'Class' };
+    const entry2: NavigationStackEntry = { id: '456', name: 'TriggerB', type: 'Trigger' };
+
+    useExplorerStore.getState().pushToNavigationStack(entry1);
+    useExplorerStore.getState().pushToNavigationStack(entry2);
+
+    expect(useExplorerStore.getState().navigationStack).toEqual([entry1, entry2]);
+  });
+
+  it('pops entries from the top of the stack', () => {
+    const entry1: NavigationStackEntry = { id: '123', name: 'ClassA', type: 'Class' };
+    const entry2: NavigationStackEntry = { id: '456', name: 'TriggerB', type: 'Trigger' };
+
+    useExplorerStore.setState({ navigationStack: [entry1, entry2] });
+
+    const popped = useExplorerStore.getState().popFromNavigationStack();
+
+    expect(popped).toEqual(entry2);
+    expect(useExplorerStore.getState().navigationStack).toEqual([entry1]);
+  });
+
+  it('returns undefined when popping from an empty stack', () => {
+    useExplorerStore.setState({ navigationStack: [] });
+
+    const popped = useExplorerStore.getState().popFromNavigationStack();
+
+    expect(popped).toBeUndefined();
+    expect(useExplorerStore.getState().navigationStack).toEqual([]);
+  });
+
+  it('maintains LIFO (Last-In-First-Out) order on multiple pops', () => {
+    const entry1: NavigationStackEntry = { id: '111', name: 'Class1', type: 'Class' };
+    const entry2: NavigationStackEntry = { id: '222', name: 'Class2', type: 'Class' };
+    const entry3: NavigationStackEntry = { id: '333', name: 'Trigger3', type: 'Trigger' };
+
+    useExplorerStore.setState({ navigationStack: [entry1, entry2, entry3] });
+
+    const first = useExplorerStore.getState().popFromNavigationStack();
+    const second = useExplorerStore.getState().popFromNavigationStack();
+    const third = useExplorerStore.getState().popFromNavigationStack();
+
+    expect(first).toEqual(entry3);
+    expect(second).toEqual(entry2);
+    expect(third).toEqual(entry1);
+    expect(useExplorerStore.getState().navigationStack).toEqual([]);
   });
 });

@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useState, useRef } from 'react';
 import { getApexClass, getApexTrigger } from '../api/apexSourceBrowserService';
 import { getComponentDependencies } from '../api/apexDependencyService';
 import { parseApexToGraph } from '../parsing/apexToGraph';
@@ -36,15 +36,32 @@ interface UseApexComponentLoaderResult {
 export function useApexComponentLoader(): UseApexComponentLoaderResult {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Track the current component so we can push it to the history stack
+  // before loading a new one. This ref persists across re-renders, allowing us to
+  // identify what component is currently displayed and save it to history before
+  // replacing it with the new one. Avoids off-by-one navigation bugs.
+  const currentComponentRef = useRef<LoadableComponent | null>(null);
 
   const setGraph = useExplorerStore((state) => state.setGraph);
   const setParseErrors = useExplorerStore((state) => state.setParseErrors);
   const setSourceText = useExplorerStore((state) => state.setSourceText);
   const setDependencyStatus = useExplorerStore((state) => state.setDependencyStatus);
   const addToRecentlyViewed = useExplorerStore((state) => state.addToRecentlyViewed);
+  const pushToNavigationStack = useExplorerStore((state) => state.pushToNavigationStack);
 
   const loadComponent = useCallback(
     async (component: LoadableComponent) => {
+      // Before loading a new component, push the current one (if any) to the history stack.
+      // This must happen BEFORE we overwrite the graph/state with the new component,
+      // so that the user can navigate back to what they were just viewing.
+      // Skip pushing on the very first load (currentComponentRef.current is null).
+      if (currentComponentRef.current !== null) {
+        pushToNavigationStack({
+          id: currentComponentRef.current.id,
+          name: currentComponentRef.current.name,
+          type: currentComponentRef.current.type,
+        });
+      }
       setLoading(true);
       setError(null);
       setDependencyStatus('idle');
@@ -65,6 +82,9 @@ export function useApexComponentLoader(): UseApexComponentLoaderResult {
         setGraph(graph);
         setParseErrors(errors);
         setSourceText(record.body);
+        // After successfully loading, update the ref to track this as the current component.
+        // This allows us to push it to the history stack on the next navigation.
+        currentComponentRef.current = component;
 
         // Add to recently viewed list (only for org-browsed components, not pasted/uploaded)
         addToRecentlyViewed({
@@ -98,7 +118,14 @@ export function useApexComponentLoader(): UseApexComponentLoaderResult {
         setLoading(false);
       }
     },
-    [setGraph, setParseErrors, setSourceText, setDependencyStatus, addToRecentlyViewed]
+    [
+      setGraph,
+      setParseErrors,
+      setSourceText,
+      setDependencyStatus,
+      addToRecentlyViewed,
+      pushToNavigationStack,
+    ]
   );
 
   return { loadComponent, loading, error };
