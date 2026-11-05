@@ -8,6 +8,7 @@ import { ApexFlowCanvas } from '../components/ApexFlowCanvas';
 import { ApexSourceBrowser } from '../components/ApexSourceBrowser';
 import { ApexLogPicker } from '../components/ApexLogPicker';
 import { NavigationBreadcrumb } from '../components/NavigationBreadcrumb';
+import { SecondaryApexPanel } from '../components/SecondaryApexPanel';
 
 const SAMPLE_SOURCE = `public class AccountProcessor {
     public void processAccounts(List<Id> accountIds) {
@@ -31,6 +32,7 @@ export default function ApexExplorerPage() {
   const setParseErrors = useExplorerStore((state) => state.setParseErrors);
   const setSourceText = useExplorerStore((state) => state.setSourceText);
   const hasGraph = useExplorerStore((state) => state.graph.nodes.length > 0);
+  const secondaryPanelOpen = useExplorerStore((state) => state.secondaryIsOpen);
 
   const handleParse = (text: string, name: string) => {
     const { graph, errors } = parseApexToGraph(text, name);
@@ -130,7 +132,19 @@ export default function ApexExplorerPage() {
 
       <NavigationBreadcrumb />
 
-      <ApexFlowCanvas />
+      {secondaryPanelOpen ? (
+        <div className="grid grid-cols-2 gap-4 min-h-[70vh]">
+          <div>
+            <h3 className="text-sm font-semibold text-gray-700 mb-2">Primary View</h3>
+            <ApexFlowCanvas />
+          </div>
+          <div>
+            <SecondaryApexPanel />
+          </div>
+        </div>
+      ) : (
+        <ApexFlowCanvas />
+      )}
 
       {hasGraph && (
         <div>

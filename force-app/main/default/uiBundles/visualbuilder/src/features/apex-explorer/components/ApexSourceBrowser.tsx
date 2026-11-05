@@ -26,6 +26,7 @@ import {
 } from '../api/apexSourceBrowserService';
 import { useApexComponentLoader } from '../hooks/useApexComponentLoader';
 import { RecentlyViewedList } from './RecentlyViewedList';
+import { useSecondaryComponentLoader } from './SecondaryApexPanel';
 
 const ITEMS_PER_PAGE = 25;
 
@@ -41,6 +42,7 @@ export function ApexSourceBrowser() {
   const [selectedTab, setSelectedTab] = useState('classes');
 
   const { loadComponent, loading: componentLoading, error: componentError } = useApexComponentLoader();
+  const { loadSecondaryComponent } = useSecondaryComponentLoader();
 
   const loadOrgSourceList = async () => {
     setLoading(true);
@@ -234,17 +236,38 @@ export function ApexSourceBrowser() {
                   <div className="max-h-96 overflow-y-auto border rounded-md">
                     <div className="space-y-1">
                       {paginatedClasses.map((classItem) => (
-                        <button
+                        <div
                           key={classItem.id}
-                          onClick={() => handleSelectClass(classItem)}
-                          className="w-full text-left px-3 py-2 hover:bg-blue-50 flex items-center justify-between"
-                          disabled={isBusy}
+                          className="w-full px-3 py-2 hover:bg-blue-50 flex items-center justify-between border-b border-gray-100 last:border-b-0"
                         >
-                          <span className="font-mono text-sm">{classItem.name}</span>
-                          <span className="text-xs text-gray-500 hidden sm:inline">
-                            {classItem.id.substring(0, 8)}...
-                          </span>
-                        </button>
+                          <span className="font-mono text-sm flex-1 min-w-0 truncate">{classItem.name}</span>
+                          <div className="flex items-center gap-1 flex-shrink-0 ml-2">
+                            <Button
+                              size="xs"
+                              variant="ghost"
+                              onClick={() => handleSelectClass(classItem)}
+                              disabled={isBusy}
+                              className="h-7 text-xs"
+                            >
+                              View
+                            </Button>
+                            <Button
+                              size="xs"
+                              variant="ghost"
+                              onClick={() =>
+                                void loadSecondaryComponent({
+                                  id: classItem.id,
+                                  name: classItem.name,
+                                  type: 'Class',
+                                })
+                              }
+                              disabled={isBusy}
+                              className="h-7 text-xs"
+                            >
+                              Compare
+                            </Button>
+                          </div>
+                        </div>
                       ))}
                     </div>
                   </div>
@@ -277,17 +300,38 @@ export function ApexSourceBrowser() {
                   <div className="max-h-96 overflow-y-auto border rounded-md">
                     <div className="space-y-1">
                       {paginatedTriggers.map((triggerItem) => (
-                        <button
+                        <div
                           key={triggerItem.id}
-                          onClick={() => handleSelectTrigger(triggerItem)}
-                          className="w-full text-left px-3 py-2 hover:bg-blue-50 flex items-center justify-between"
-                          disabled={isBusy}
+                          className="w-full px-3 py-2 hover:bg-blue-50 flex items-center justify-between border-b border-gray-100 last:border-b-0"
                         >
-                          <span className="font-mono text-sm">{triggerItem.name}</span>
-                          <span className="text-xs text-gray-500 hidden sm:inline">
-                            {triggerItem.id.substring(0, 8)}...
-                          </span>
-                        </button>
+                          <span className="font-mono text-sm flex-1 min-w-0 truncate">{triggerItem.name}</span>
+                          <div className="flex items-center gap-1 flex-shrink-0 ml-2">
+                            <Button
+                              size="xs"
+                              variant="ghost"
+                              onClick={() => handleSelectTrigger(triggerItem)}
+                              disabled={isBusy}
+                              className="h-7 text-xs"
+                            >
+                              View
+                            </Button>
+                            <Button
+                              size="xs"
+                              variant="ghost"
+                              onClick={() =>
+                                void loadSecondaryComponent({
+                                  id: triggerItem.id,
+                                  name: triggerItem.name,
+                                  type: 'Trigger',
+                                })
+                              }
+                              disabled={isBusy}
+                              className="h-7 text-xs"
+                            >
+                              Compare
+                            </Button>
+                          </div>
+                        </div>
                       ))}
                     </div>
                   </div>
