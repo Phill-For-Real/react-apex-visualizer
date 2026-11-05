@@ -16,6 +16,7 @@ import {
   type ApexSourceItem,
 } from '../api/apexSourceBrowserService';
 import { useApexComponentLoader } from '../hooks/useApexComponentLoader';
+import { RecentlyViewedList } from './RecentlyViewedList';
 
 export function ApexSourceBrowser() {
   const [classes, setClasses] = useState<ApexSourceItem[]>([]);
@@ -80,6 +81,8 @@ export function ApexSourceBrowser() {
             <AlertDescription>{error ?? componentError}</AlertDescription>
           </Alert>
         )}
+
+        <RecentlyViewedList />
 
         {loading && !classes.length && !triggers.length ? (
           <div className="flex items-center justify-center py-8">
