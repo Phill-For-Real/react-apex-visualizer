@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router";
 import type { FilterFieldConfig, ActiveFilterValue } from "../utils/filterUtils";
 import type { SortFieldConfig, SortState } from "../utils/sortUtils";
@@ -113,7 +113,9 @@ export function useObjectSearchParams<TFilter, TOrderBy>(
 	// Snapshot ref — lets callbacks read the latest state without being
 	// recreated on every render (avoids infinite useCallback chains).
 	const stateRef = useRef({ filters, sort, pageSize, pageIndex });
-	stateRef.current = { filters, sort, pageSize, pageIndex };
+	useLayoutEffect(() => {
+		stateRef.current = { filters, sort, pageSize, pageIndex };
+	}, [filters, sort, pageSize, pageIndex]);
 
 	// Any filter/sort change resets pagination to the first page.
 	const resetPagination = useCallback(() => {

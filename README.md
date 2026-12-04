@@ -35,6 +35,13 @@ force-app/main/default/
 
 ## Getting started
 
+Use Node.js 22 or later, npm, and the [Salesforce CLI](https://developer.salesforce.com/tools/salesforcecli). Authenticate your own org before starting the dev server:
+
+```bash
+sf org login web --alias myorg
+sf config set target-org myorg
+```
+
 Install project dependencies and start the local dev server:
 
 ```bash
@@ -72,7 +79,7 @@ Two npm scripts at the project root streamline getting started and deployment.
 
 **`npm run sf-project-setup`** — installs the UI Bundle dependencies, builds the app, and starts the dev server (see [Getting started](#getting-started)).
 
-**`npm run setup`** — runs the full deployment setup in one command: org login (if needed), UI Bundle build, deploy, fetch GraphQL schema, run codegen, and optionally start the dev server:
+**`npm run setup`** — runs the full deployment setup in one command: org login (if needed), UI Bundle build, deploy, assign permission sets, and optionally start the dev server. GraphQL introspection and codegen require an explicit `--with-graphql` opt-in:
 
 ```bash
 npm run setup -- --target-org <alias>
@@ -90,7 +97,7 @@ Common options:
 | ------------------------- | ----------------------------------------------- |
 | `--skip-login`            | Skip browser login (org already authenticated) |
 | `--skip-deploy`           | Do not deploy metadata                         |
-| `--skip-graphql`          | Skip GraphQL schema fetch and codegen          |
+| `--with-graphql`          | Opt in to local GraphQL schema fetch and codegen |
 | `--skip-ui-bundle-build`  | Skip `npm install` and UI Bundle build         |
 | `--skip-dev`              | Do not start the dev server at the end         |
 | `--ui-bundle-name <name>` | UI Bundle folder name when multiple exist      |
@@ -110,3 +117,18 @@ The `sfdx-project.json` file contains useful configuration information for your 
 - [Salesforce CLI Setup Guide](https://developer.salesforce.com/docs/atlas.en-us.sfdx_setup.meta/sfdx_setup/sfdx_setup_intro.htm)
 - [Salesforce DX Developer Guide](https://developer.salesforce.com/docs/atlas.en-us.sfdx_dev.meta/sfdx_dev/sfdx_dev_intro.htm)
 - [Salesforce CLI Command Reference](https://developer.salesforce.com/docs/atlas.en-us.sfdx_cli_reference.meta/sfdx_cli_reference/cli_reference.htm)
+
+## Security and contributions
+
+Keep Salesforce authentication files, environment files, org-derived schemas,
+customer exports, and real debug logs out of Git. See [SECURITY.md](SECURITY.md)
+for local configuration and private vulnerability reporting, and
+[CONTRIBUTING.md](CONTRIBUTING.md) for the checks to run before a pull request.
+Use `scripts/org-setup.local.config.json` for personal permission-set assignment
+settings; the committed `scripts/org-setup.config.json` is an example only.
+
+## License
+
+This project is available under the [MIT license](LICENSE). Dependencies retain
+their own licenses. Salesforce names and character artwork remain the property
+of their respective owners.

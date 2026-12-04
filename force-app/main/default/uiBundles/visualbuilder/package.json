@@ -1,5 +1,5 @@
 {
-  "name": "base-react-app",
+  "name": "apex-visualizer-ui",
   "private": true,
   "version": "1.59.0",
   "type": "module",
@@ -15,7 +15,8 @@
     "preview": "vite preview",
     "test": "vitest",
     "graphql:codegen": "graphql-codegen",
-    "graphql:schema": "node scripts/get-graphql-schema.mjs"
+    "graphql:schema": "node scripts/get-graphql-schema.mjs",
+    "test:run": "vitest run"
   },
   "dependencies": {
     "@apexdevtools/apex-parser": "^5.3.0",
@@ -75,5 +76,6 @@
   },
   "overrides": {
     "lodash": "^4.18.1"
-  }
+  },
+  "license": "MIT"
 }

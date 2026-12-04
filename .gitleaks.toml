@@ -1,0 +1,30 @@
+title = "Apex Visualizer secret and org metadata rules"
+
+[extend]
+useDefault = true
+
+[[rules]]
+id = "salesforce-session-token"
+description = "Salesforce session token"
+regex = '''\b00D[A-Za-z0-9]{12}(?:[A-Za-z0-9]{3})?![A-Za-z0-9._-]{30,}'''
+
+[[rules]]
+id = "salesforce-org-domain"
+description = "Private Salesforce org domain"
+regex = '''https?://[A-Za-z0-9.-]+\.(?:my\.salesforce\.com|lightning\.force\.com|my\.site\.com|salesforce-sites\.com)'''
+
+[[rules]]
+id = "salesforce-org-id"
+description = "Salesforce organization identifier"
+regex = '''\b00D[A-Za-z0-9]{12}(?:[A-Za-z0-9]{3})?\b'''
+
+[[rules]]
+id = "personal-home-path"
+description = "Personal absolute home directory"
+regex = '''/(?:Users|home)/[A-Za-z0-9_.-]+/'''
+
+[[rules]]
+id = "org-custom-metadata-in-portable-types"
+description = "Org-derived custom metadata in portable GraphQL types"
+path = '''src/api/graphql-operations-types\.ts$'''
+regex = '''\b[A-Za-z][A-Za-z0-9_]*__(?:[cC]|mdt|x|dlm)\b'''

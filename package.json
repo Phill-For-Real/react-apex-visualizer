@@ -1,11 +1,8 @@
 {
-  "name": "@salesforce/ui-bundle-template-base-sfdx-project",
+  "name": "apex-visualizer",
   "version": "1.123.0",
-  "description": "Base SFDX project template",
-  "license": "SEE LICENSE IN LICENSE.txt",
-  "publishConfig": {
-    "access": "public"
-  },
+  "description": "Interactive Apex flowcharts for Salesforce admins and architects",
+  "license": "MIT",
   "scripts": {
     "sf-project-setup": "node scripts/sf-project-setup.mjs",
     "build": "echo 'No build required for base-sfdx-project'",
@@ -36,5 +33,6 @@
     "lint-staged": "^15.1.0",
     "prettier": "^3.1.0",
     "prettier-plugin-apex": "^2.0.1"
-  }
+  },
+  "private": true
 }

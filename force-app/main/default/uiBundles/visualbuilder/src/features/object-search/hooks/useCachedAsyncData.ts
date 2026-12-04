@@ -139,7 +139,7 @@ export function useCachedAsyncData<T>(
 	const [loading, setLoading] = useState(!cached);
 	const [error, setError] = useState<string | null>(null);
 
-	// eslint-disable-next-line react-hooks/exhaustive-deps --- deps are explicitly managed by the caller
+	// eslint-disable-next-line react-hooks/exhaustive-deps, react-hooks/use-memo -- this hook's dependency list is explicitly managed by the caller
 	const memoizedFetcher = useCallback(fetcher, deps);
 
 	useEffect(() => {

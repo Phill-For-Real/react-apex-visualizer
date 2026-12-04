@@ -57,3 +57,37 @@ react internal.md
 .sfdx
 .cursor
 .claude
+
+# Secrets and local credentials
+.env.*
+!.env.example
+!.env.*.example
+.npmrc
+.yarnrc
+.yarnrc.yml
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+auth*.json
+sfdx-auth*.json
+.aws/
+.codex/
+.agents/
+.idea/
+
+# Org-derived metadata, exports, and personal setup settings
+schema.graphql
+schema.json
+introspection*.json
+**/data/
+scripts/org-setup.local.config.json
+
+# Generated compiler output and test captures
+**/uiBundles/**/build/
+*.tsbuildinfo
+test-results/
+playwright-report/
+blob-report/
+playwright/.cache/
